@@ -37,7 +37,7 @@ export default function CaseStudiesPage() {
           <section>
             <h3 className="text-lg font-semibold text-foreground mb-2">Contact Us</h3>
             <p>
-              For detailed case studies and project examples, contact us at contact@inferstellen.com or +92 334 2229582.
+              For detailed case studies and project examples, contact us at contact@inferstellen.com or +XX XXXX XXXXXX.
             </p>
           </section>
         </div>

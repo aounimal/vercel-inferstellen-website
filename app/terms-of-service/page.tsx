@@ -57,7 +57,7 @@ export default function TermsOfService() {
 
           <section>
             <h3 className="text-lg font-semibold text-foreground mb-2">Contact Us</h3>
-            <p>For questions about these terms, contact us at legal@inferstellen.com or +92 334 2229582.</p>
+            <p>For questions about these terms, contact us at legal@inferstellen.com or +XX XXXX XXXXXX.</p>
           </section>
         </div>
 
