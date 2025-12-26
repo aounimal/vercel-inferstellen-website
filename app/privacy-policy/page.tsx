@@ -46,7 +46,7 @@ export default function PrivacyPolicyPage() {
 
           <section>
             <h3 className="text-lg font-semibold text-foreground mb-2">Contact Us</h3>
-            <p>For questions about this Privacy Policy, contact us at contact@inferstellen.com or +92 334 2229582.</p>
+            <p>For questions about this Privacy Policy, contact us at contact@inferstellen.com or +XX XXXX XXXXXX.</p>
           </section>
         </div>
 

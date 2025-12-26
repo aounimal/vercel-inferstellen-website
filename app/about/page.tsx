@@ -520,7 +520,7 @@ export default function AboutPage() {
                   Email
                 </Link>
                 <Link
-                  href="https://wa.me/923342229582"
+                  href="https://wa.me/"
                   className="text-muted-foreground hover:text-foreground transition-colors text-sm"
                 >
                   WhatsApp

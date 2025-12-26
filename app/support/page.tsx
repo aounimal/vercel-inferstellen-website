@@ -36,7 +36,7 @@ export default function SupportPage() {
 
           <section>
             <h3 className="text-lg font-semibold text-foreground mb-2">Contact Us</h3>
-            <p>For immediate assistance, contact us at support@inferstellen.com or +92 334 2229582.</p>
+            <p>For immediate assistance, contact us at support@inferstellen.com or +XX XXXX XXXXXX.</p>
           </section>
         </div>
 

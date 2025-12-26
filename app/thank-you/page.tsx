@@ -86,7 +86,7 @@ export default function ThankYouPage() {
               </div>
               <div className="flex items-center space-x-2">
                 <Phone className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm">+92 (334) 2229582</span>
+                <span className="text-sm">+XX (XXXX) XXXXXX</span>
               </div>
             </div>
           </div>
