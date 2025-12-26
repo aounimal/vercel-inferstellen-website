@@ -38,8 +38,7 @@ export default function DocumentationPage() {
           <section>
             <h3 className="text-lg font-semibold text-foreground mb-2">Contact Us</h3>
             <p>
-              For technical documentation requests or support, contact us at contact@inferstellen.com or +92 334
-              2229582.
+              For technical documentation requests or support, contact us at contact@inferstellen.com or +XX XXXX XXXXXX.
             </p>
           </section>
         </div>

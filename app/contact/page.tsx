@@ -47,9 +47,9 @@ export default function ContactPage() {
     {
       icon: Phone,
       title: "Phone",
-      details: "+92 334 2229582",
+      details: "+XX XXXX XXXXXX",
       description: "Call us during business hours",
-      href: "tel:+923342229582",
+      href: "tel:+XXXXXXXXXXX",
     },
     {
       icon: MapPin,
@@ -592,7 +592,7 @@ export default function ContactPage() {
                   Email
                 </Link>
                 <Link
-                  href="https://wa.me/923342229582"
+                  href="https://wa.me/"
                   className="text-muted-foreground hover:text-foreground transition-colors text-sm"
                 >
                   WhatsApp

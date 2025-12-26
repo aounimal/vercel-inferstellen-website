@@ -38,7 +38,7 @@ export default function CareersPage() {
 
           <section>
             <h3 className="text-lg font-semibold text-foreground mb-2">Contact Us</h3>
-            <p>For career opportunities and applications, contact us at careers@inferstellen.com or +92 334 2229582.</p>
+            <p>For career opportunities and applications, contact us at careers@inferstellen.com or +XX XXXX XXXXXX.</p>
           </section>
         </div>
 

@@ -908,10 +908,10 @@ export default function HomePage() {
                   <div>
                     <h3 className="font-semibold">Phone</h3>
                     <a
-                      href="tel:+923342229582"
+                      href="tel:+XXXXXXXXXXX"
                       className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                     >
-                      +92 334 2229582
+                      +XX XXXX XXXXXX
                     </a>
                   </div>
                 </div>
