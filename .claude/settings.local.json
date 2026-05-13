@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "PowerShell(Get-ChildItem \"D:\\\\GRIZZ Websites\\\\website-inferstellen\" -Name | Where-Object { $_ -ne \"node_modules\" -and $_ -ne \".git\" })",
+      "Bash(npm run *)"
+    ]
+  }
+}
