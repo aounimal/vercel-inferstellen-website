@@ -1,9 +1,22 @@
 ---
-import Layout from '@/layouts/Layout.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import LandscapeLayout from '@/layouts/landscape/Layout.astro';
+import PortraitLayout from '@/layouts/portrait/Layout.astro';
 ---
 
-<Layout title="Virtual Production | INFERSTELLEN">
-  <section class="min-h-[80vh] flex items-center justify-center">
-    <h1 class="text-4xl font-bold">Virtual Production</h1>
-  </section>
-</Layout>
+<BaseLayout title="Virtual Production | INFERSTELLEN">
+  <div class="ls-only">
+    <LandscapeLayout>
+      <section class="min-h-screen flex items-center justify-center">
+        <h1 class="text-4xl font-bold">Virtual Production</h1>
+      </section>
+    </LandscapeLayout>
+  </div>
+  <div class="pt-only">
+    <PortraitLayout>
+      <section class="min-h-screen flex items-center justify-center">
+        <h1 class="text-4xl font-bold">Virtual Production</h1>
+      </section>
+    </PortraitLayout>
+  </div>
+</BaseLayout>

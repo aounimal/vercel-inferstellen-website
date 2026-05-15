@@ -16,16 +16,89 @@
 
 ---
 
+## Animation & Effects Libraries
+
+Astro ships zero JS by default — animation libraries run as plain JS directly in the browser with nothing in the way. No framework conflicts, no re-render issues.
+
+| What | Library | Notes |
+|------|---------|-------|
+| Animation timelines & scroll effects | [GSAP](https://gsap.com) + ScrollTrigger | Industry standard. Handles sequences, easing, scrub-on-scroll |
+| 3D / WebGL backgrounds & hero sections | [Three.js](https://threejs.org) | Perfect fit — INFERSTELLEN is a 3D/VR studio |
+| Animated vectors (After Effects → web) | [Lottie](https://airbnb.io/lottie) | Export from AE as JSON, plays as lightweight SVG/canvas animation |
+| Interactive particles + mouse tracking | [tsParticles](https://particles.js.org) | Configurable particle fields, mouse repel/attract, connections |
+| Page-to-page transitions | Astro View Transitions | Built into Astro — enable with one line in BaseLayout |
+| Spring / physics-based motion | [Motion One](https://motion.dev) | Modern Web Animations API wrapper, lightweight |
+| Lightweight general animation | [anime.js](https://animejs.com) | Good for simpler SVG/DOM animations without GSAP overhead |
+| Visual shaders / post-processing | Three.js + GLSL | Full GPU shader support via WebGL |
+
+### How to install when needed
+
+```bash
+npm install gsap              # GSAP
+npm install three             # Three.js
+npm install lottie-web        # Lottie
+npm install tsparticles       # tsParticles
+npm install motion            # Motion One
+npm install animejs           # anime.js
+```
+
+### Usage pattern in Astro
+
+Libraries are loaded as client-side scripts inside a `<script>` tag in any `.astro` file:
+
+```astro
+<script>
+  import gsap from 'gsap';
+  import ScrollTrigger from 'gsap/ScrollTrigger';
+
+  gsap.registerPlugin(ScrollTrigger);
+  // ... animation code
+</script>
+```
+
+No wrappers, no hooks, no framework interference — just the library working exactly as its docs describe.
+
+---
+
+## Orientation Architecture
+
+The site has **two completely separate versions** — one for landscape screens and one for portrait screens. Both versions are built into the same HTML page and switched purely via CSS media queries. No JavaScript redirection, no flicker.
+
+```css
+/* BaseLayout.astro injects these globally */
+@media (orientation: landscape) { .ls-only { display: flex; } }
+@media (orientation: portrait)  { .pt-only { display: flex; } }
+```
+
+Every page wraps its content in two divs:
+```astro
+<div class="ls-only">  <!-- landscape version --></div>
+<div class="pt-only">  <!-- portrait version --> </div>
+```
+
+---
+
 ## Folder Structure
 
 ```
 /
 ├── src/
 │   ├── layouts/
-│   │   └── Layout.astro          ← single shared layout (wraps all pages with header + footer)
+│   │   ├── BaseLayout.astro              ← single HTML shell (html/head/body + orientation CSS)
+│   │   ├── landscape/
+│   │   │   └── Layout.astro             ← landscape partial: LandscapeHeader + slot + LandscapeFooter
+│   │   └── portrait/
+│   │       └── Layout.astro             ← portrait partial: PortraitHeader + slot + PortraitFooter
+│   │
 │   ├── components/
-│   │   ├── Header.astro          ← global site header (used only via Layout.astro)
-│   │   └── Footer.astro          ← global site footer (used only via Layout.astro)
+│   │   ├── landscape/
+│   │   │   ├── Header.astro             ← full horizontal nav bar
+│   │   │   └── Footer.astro             ← horizontal footer with logo + socials
+│   │   ├── portrait/
+│   │   │   ├── Header.astro             ← hamburger menu + slide-out nav
+│   │   │   └── Footer.astro             ← stacked/centered footer
+│   │   └── common/                      ← shared components (buttons, forms, etc.) — populated as built
+│   │
 │   └── pages/
 │       ├── index.astro                        → /
 │       ├── about/
@@ -44,7 +117,7 @@
 │       │   └── index.astro                    → /privacy-policy
 │       ├── projects/
 │       │   ├── index.astro                    → /projects
-│       │   └── [slug].astro                   → /projects/:slug (dynamic)
+│       │   └── [slug].astro                   → /projects/:slug (dynamic — populate getStaticPaths when ready)
 │       ├── services/
 │       │   ├── index.astro                    → /services
 │       │   ├── 3d-visualization.astro         → /services/3d-visualization
@@ -61,55 +134,79 @@
 │       │   └── index.astro                    → /testimonials
 │       └── thank-you/
 │           └── index.astro                    → /thank-you
-├── public/                        ← all media, served as-is (no optimization pipeline)
-│   ├── *.png / *.svg / *.jpg      ← main/home page media
-│   ├── project-gallery/           ← media for /projects pages
-│   ├── project-videos/            ← video media for /projects pages
-│   ├── services-gallery/          ← media for /services pages
-│   └── services-videos/           ← video media for /services pages
+│
+├── public/
+│   ├── common/                          ← shared assets used by both landscape and portrait
+│   │   ├── icon.png / favicon
+│   │   ├── inferstellen-logo.png
+│   │   ├── *-icon.png (social icons)
+│   │   ├── *.png / *.jpg / *.svg (shared page media)
+│   │   ├── project-gallery/             ← project page images
+│   │   ├── project-videos/              ← project page videos
+│   │   ├── services-gallery/            ← service page images
+│   │   └── services-videos/             ← service page videos
+│   ├── landscape/                       ← landscape-only design assets (populated from designs)
+│   └── portrait/                        ← portrait-only design assets (populated from designs)
+│
 ├── astro.config.mjs
 ├── tailwind.config.mjs
 ├── tsconfig.json
 ├── package.json
-└── SITE.md                        ← this file
+└── SITE.md                              ← this file
 ```
 
 ---
 
 ## Media Convention
 
-All media lives in `public/`. Astro serves everything in `public/` directly — no CDN rewriting, no optimization transforms. Reference files in code as absolute paths from root, e.g. `/inferstellen-logo.png` or `/services-gallery/3d-visualization.png`.
+All media lives in `public/`. Reference files as absolute paths from root:
+- Shared/common assets → `/common/filename.ext`
+- Landscape-only assets → `/landscape/filename.ext`
+- Portrait-only assets → `/portrait/filename.ext`
 
-**Media layout:**
-- `public/*.png|jpg|svg` — home page and shared/global media
-- `public/project-gallery/` — images for the projects pages
-- `public/project-videos/` — videos for the projects pages
-- `public/services-gallery/` — images for each service page
-- `public/services-videos/` — videos for each service page
+For new sub-pages, add matching subfolders:
+- `public/common/<page-name>/` — shared content media
+- `public/landscape/<page-name>/` — landscape-specific visuals
+- `public/portrait/<page-name>/` — portrait-specific visuals
 
-For new sub-pages, add a matching subfolder in `public/<page-name>/`.
+Astro serves `public/` as-is with zero transformation — no CDN rewriting, no optimization pipeline.
 
 ---
 
 ## Layout & Components
 
-### Layout.astro
-Every page uses this single layout. It renders `<Header />`, then a `<main>` slot, then `<Footer />`. To use it:
-
+### BaseLayout.astro
+The only file with `<html>`, `<head>`, and `<body>`. Every page imports this as its root. Injects global orientation CSS. Usage:
 ```astro
 ---
-import Layout from '@/layouts/Layout.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import LandscapeLayout from '@/layouts/landscape/Layout.astro';
+import PortraitLayout from '@/layouts/portrait/Layout.astro';
 ---
-<Layout title="Page Title | INFERSTELLEN" description="Optional meta description.">
-  <!-- page content here -->
-</Layout>
+<BaseLayout title="Page | INFERSTELLEN">
+  <div class="ls-only">
+    <LandscapeLayout><!-- landscape content --></LandscapeLayout>
+  </div>
+  <div class="pt-only">
+    <PortraitLayout><!-- portrait content --></PortraitLayout>
+  </div>
+</BaseLayout>
 ```
 
-### Header.astro
-Sticky top nav with logo and navigation links. Edit nav links directly in `src/components/Header.astro`.
+### landscape/Layout.astro & portrait/Layout.astro
+Partials (no html/head/body). Each wraps `Header → slot → Footer` for its respective orientation.
 
-### Footer.astro
-Full-width footer with logo, social icons, and legal links. Edit social URLs and footer links in `src/components/Footer.astro`.
+### landscape/Header.astro
+Sticky horizontal nav bar with full link list. Edit nav links inside the file.
+
+### portrait/Header.astro
+Sticky top bar with hamburger button. Nav links drop into a toggle drawer below the bar.
+
+### landscape/Footer.astro & portrait/Footer.astro
+Same links and social icons, different layout (horizontal vs. stacked). Edit social URLs and legal links in each file.
+
+### common/
+Empty — populated as shared components are built (buttons, forms, modals, etc.).
 
 ---
 
@@ -125,12 +222,20 @@ npm run preview   # preview the dist/ build locally
 
 ## Changelog
 
-### 2026-05-14
+### 2026-05-14 — Orientation architecture
+- Added landscape/portrait/common split to both `src/` and `public/`
+- `public/` all assets moved into `public/common/`; `public/landscape/` and `public/portrait/` created empty
+- Replaced single `Layout.astro` with `BaseLayout.astro` (HTML shell) + `landscape/Layout.astro` + `portrait/Layout.astro` (partials)
+- Split `Header.astro` and `Footer.astro` into `components/landscape/` and `components/portrait/`
+- Added `components/common/` for future shared components
+- All 20 pages updated to dual-orientation pattern using `.ls-only` / `.pt-only` CSS switching
+- All asset paths updated to `/common/` prefix
+
+### 2026-05-14 — Initial Astro migration
 - Migrated from Next.js 14 to Astro 4
 - Removed all Next.js code: `app/`, `components/`, `hooks/`, `lib/`, `styles/`
 - Removed Next.js config files: `next.config.mjs`, `postcss.config.mjs`, `components.json`, `tailwind.config.ts`
 - Added Astro config: `astro.config.mjs`, `tailwind.config.mjs`, updated `tsconfig.json`
-- Created single `Layout.astro` — one header, one footer, used by all pages
 - Scaffolded 20 placeholder pages matching the original route structure
 - All media in `public/` preserved untouched
-- Updated `.gitignore` for Astro (removed Next.js entries, added `.astro/` and `dist/`)
+- Updated `.gitignore` for Astro

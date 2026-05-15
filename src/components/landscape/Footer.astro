@@ -2,11 +2,11 @@
 const currentYear = new Date().getFullYear();
 
 const socialLinks = [
-  { href: '#', icon: '/facebook-icon.png', label: 'Facebook' },
-  { href: '#', icon: '/instagram-icon.png', label: 'Instagram' },
-  { href: '#', icon: '/linkedin-icon.png', label: 'LinkedIn' },
-  { href: '#', icon: '/x-icon.png', label: 'X' },
-  { href: '#', icon: '/youtube-icon.png', label: 'YouTube' },
+  { href: '#', icon: '/common/facebook-icon.png', label: 'Facebook' },
+  { href: '#', icon: '/common/instagram-icon.png', label: 'Instagram' },
+  { href: '#', icon: '/common/linkedin-icon.png', label: 'LinkedIn' },
+  { href: '#', icon: '/common/x-icon.png', label: 'X' },
+  { href: '#', icon: '/common/youtube-icon.png', label: 'YouTube' },
 ];
 
 const footerLinks = [
@@ -16,11 +16,11 @@ const footerLinks = [
 ];
 ---
 
-<footer class="w-full border-t border-white/10 bg-black mt-auto">
+<footer class="w-full border-t border-white/10 bg-black">
   <div class="max-w-7xl mx-auto px-6 py-12">
-    <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+    <div class="flex items-center justify-between">
       <a href="/" class="flex items-center gap-3">
-        <img src="/inferstellen-logo.png" alt="INFERSTELLEN" class="h-8 w-auto" />
+        <img src="/common/inferstellen-logo.png" alt="INFERSTELLEN" class="h-8 w-auto" />
       </a>
       <div class="flex items-center gap-4">
         {socialLinks.map(({ href, icon, label }) => (
@@ -30,7 +30,7 @@ const footerLinks = [
         ))}
       </div>
     </div>
-    <div class="mt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-white/40">
+    <div class="mt-8 flex items-center justify-between text-sm text-white/40">
       <p>&copy; {currentYear} INFERSTELLEN. All rights reserved.</p>
       <ul class="flex items-center gap-6">
         {footerLinks.map(({ href, label }) => (
