@@ -1,6 +1,6 @@
 # INFERSTELLEN — Site Documentation
 
-> Last updated: 2026-05-14
+> Last updated: 2026-05-16
 > Framework: Astro 4 + Tailwind CSS + TypeScript
 
 ---
@@ -220,7 +220,22 @@ npm run preview   # preview the dist/ build locally
 
 ---
 
+## Seasons
+
+| Season | Scope | Status |
+|--------|-------|--------|
+| Season 1 | Landscape mode — all pages built for landscape screens only | 🔨 In progress |
+| Season 2 | Portrait mode — full portrait layouts and components built out | ⏳ Pending |
+
+---
+
 ## Changelog
+
+### 2026-05-16 — Season 1: portrait locked
+- `portrait/Layout.astro` now renders a fullscreen "rotate your device" screen on all portrait screens
+- Portrait Header/Footer are preserved but unused until Season 2
+- All 20 pages affected automatically — no per-page changes needed
+- Screen shows: logo, animated rotate icon, "Rotate your device" message
 
 ### 2026-05-14 — Orientation architecture
 - Added landscape/portrait/common split to both `src/` and `public/`
