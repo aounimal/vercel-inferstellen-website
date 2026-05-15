@@ -1,0 +1,22 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import LandscapeLayout from '@/layouts/landscape/Layout.astro';
+import PortraitLayout from '@/layouts/portrait/Layout.astro';
+---
+
+<BaseLayout title="Automotive & Mechanical | INFERSTELLEN">
+  <div class="ls-only">
+    <LandscapeLayout>
+      <section class="min-h-screen flex items-center justify-center">
+        <h1 class="text-4xl font-bold">Automotive &amp; Mechanical</h1>
+      </section>
+    </LandscapeLayout>
+  </div>
+  <div class="pt-only">
+    <PortraitLayout>
+      <section class="min-h-screen flex items-center justify-center">
+        <h1 class="text-4xl font-bold">Automotive &amp; Mechanical</h1>
+      </section>
+    </PortraitLayout>
+  </div>
+</BaseLayout>

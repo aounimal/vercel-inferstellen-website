@@ -1,0 +1,64 @@
+---
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'INFERSTELLEN',
+  description = 'Interactive 3D experiences, VR solutions, digital twins, and immersive productions using Unreal Engine, Unity, and Blender.',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="/common/icon.png" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+  </head>
+  <body class="bg-black text-white">
+    <slot />
+  </body>
+</html>
+
+<style is:global>
+  /* Orientation switching — show/hide landscape vs portrait versions */
+  .ls-only { display: none; }
+  .pt-only { display: none; }
+
+  @media (orientation: landscape) {
+    .ls-only { display: block; }
+  }
+  @media (orientation: portrait) {
+    .pt-only { display: block; }
+  }
+
+  /* Full-height layout for each orientation wrapper */
+  .ls-only,
+  .pt-only {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (orientation: landscape) {
+    .ls-only { display: flex; }
+  }
+  @media (orientation: portrait) {
+    .pt-only { display: flex; }
+  }
+
+  main {
+    flex: 1;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+</style>
