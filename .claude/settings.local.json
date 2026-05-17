@@ -5,7 +5,11 @@
       "PowerShell(Get-ChildItem \"D:\\\\GRIZZ Websites\\\\website-inferstellen\" -Name | Where-Object { $_ -ne \"node_modules\" -and $_ -ne \".git\" })",
       "Bash(npm run *)",
       "Bash(Get-ChildItem -Recurse -Path \"D:\\\\GRIZZ Websites\\\\website-inferstellen\\\\src\\\\components\" -File)",
-      "Bash(Select-Object -ExpandProperty FullName)"
+      "Bash(Select-Object -ExpandProperty FullName)",
+      "Bash(npm create *)",
+      "Bash(npx tsc *)",
+      "Bash(timeout 12 npx vite --port 5173)",
+      "Bash(npx vite *)"
     ]
   }
 }
