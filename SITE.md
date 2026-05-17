@@ -181,6 +181,11 @@ All routes live in `src/lib/routes.ts`. Pages are lazy-loaded via `React.lazy` i
 
 ## Changelog
 
+### 2026-05-17 — Header is now just a floating logo
+- Removed the full-width header bar entirely. Header is now a tiny `fixed top-0 left-0` element containing only the logo as a home button.
+- Removed the scroll-aware backdrop blur (no bar = nothing to blur).
+- Logo offset from top and left edges = `clamp(1.25rem, 5vw, 5rem)` — the exact same value as `.section-pad`'s horizontal padding, so the top-left logo aligns vertically with the footer logo on the page's left rail.
+
 ### 2026-05-17 — Hero stability + nav removal + particle fade
 - **Fixed hero glitch on cached reloads**: root cause was `HeroLetterStack` depending on `inferstellen:loaded` from `LoadingScreen`. Because pages are lazy-loaded, LoadingScreen mounted before the hero PNGs were in the DOM, found zero images to track, fired its `loaded` event immediately, and the hero animation started while its own images were still decoding — causing partial letters and misaligned positions.
   - Hero is now **self-contained**: ignores the global loaded event entirely, counts its OWN 14 PNGs via `onLoad`/`onError`, and only animates once they're all settled.
