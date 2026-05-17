@@ -237,6 +237,20 @@ npm run preview   # preview the dist/ build locally
 - Letters 9 and 10 use `.letter-wrap` divs instead of plain `<img>` — wrap handles position animation, ray rides along via DOM hierarchy, eliminating fade-in misalignment
 - GSAP now selects by `[data-group]` attribute, targeting both plain `.letter` imgs and `.letter-wrap` divs uniformly
 
+### 2026-05-17 — Loading screen + smoother letter animation + particles rise from bottom
+- Created `src/components/common/LoadingScreen.astro` — macOS-style pill loading bar (260×6px, pill ends, dark track with inner shadow, gradient white fill with soft glow)
+- Mounted in BaseLayout so every page gets its own loading bar reflecting only its own image assets
+- Tracks all `<img>` on the current page (excluding the loading-screen logo itself), fills bar proportionally, fades out + dispatches `inferstellen:loaded` event when complete
+- 15-second safety timeout so a stuck asset never traps the user
+- Cached images detected via `img.complete && naturalWidth > 0` so the bar fills instantly when revisiting
+- Cosmic background: `number.value` 200 → 0. Particles now start empty and rise from the bottom emitters only. Field fills naturally from below as the user watches
+- Homepage animation rewrite:
+  - Listens for `inferstellen:loaded` event instead of `window.load` (synced with loading screen fade-out)
+  - Fallback to `window.load` + 500ms timeout if event never fires
+  - Letter duration: 2.2s → 3.4s. Ray duration: 1.4s → 2.2s. Ray offset: `-=1.6` → `-=2.4` to keep rays starting at ~88% letter settle
+  - Added `gsap.config({ force3D: true })` globally + `force3D: true` on every tween — guarantees GPU matrix3d transforms on every frame
+  - Added CSS `transform: translateZ(0)` and `backface-visibility: hidden` to `.letter` and `.letter-wrap` — pre-allocates compositor layers so each letter renders independently without invalidating siblings (kills jitter)
+
 ### 2026-05-17 — Cosmic background v3: rotation, density 3×, visible strokes
 - Added per-particle rotation: random initial angle (0–360°), random spin direction, random spin speed (1–5). Squares and triangles now tumble naturally; circles inherit it harmlessly
 - Initial particle count: 70 → 200 (2.8×)

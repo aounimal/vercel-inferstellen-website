@@ -89,7 +89,12 @@ import PortraitLayout from '@/layouts/portrait/Layout.astro';
     height: 100%;
     user-select: none;
     pointer-events: none;
+    /* GPU promotion hints — pre-allocate a compositor layer so each
+       letter renders independently without invalidating siblings */
     will-change: transform, opacity;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
   }
 
   /*
@@ -104,6 +109,9 @@ import PortraitLayout from '@/layouts/portrait/Layout.astro';
     width: 100%;
     height: 100%;
     will-change: transform, opacity;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
   }
 
   .letter-wrap .letter-img,
@@ -126,10 +134,13 @@ import PortraitLayout from '@/layouts/portrait/Layout.astro';
 <script>
   import gsap from 'gsap';
 
+  // Force GPU-accelerated 3D matrix transforms on every tween for smoothness
+  gsap.config({ force3D: true });
+
   const LEFT_OFFSETS  = [-130, -100, -74, -52, -34, -18]; // letters I N F E R S
   const RIGHT_OFFSETS = [  18,   34,  52,  74, 100, 130]; // letters T E L L E N
 
-  window.addEventListener('load', () => {
+  const runIntro = () => {
     /*
       Select by [data-group] — catches both plain .letter imgs
       and .letter-wrap divs (letters 9 and 10) uniformly.
@@ -141,33 +152,52 @@ import PortraitLayout from '@/layouts/portrait/Layout.astro';
     // Set starting state: offset + invisible
     leftGroup.forEach(el => {
       const order = parseInt(el.dataset.order ?? '0', 10);
-      gsap.set(el, { x: LEFT_OFFSETS[order], opacity: 0 });
+      gsap.set(el, { x: LEFT_OFFSETS[order], opacity: 0, force3D: true });
     });
 
     rightGroup.forEach(el => {
       const order = parseInt(el.dataset.order ?? '0', 10);
-      gsap.set(el, { x: RIGHT_OFFSETS[order], opacity: 0 });
+      gsap.set(el, { x: RIGHT_OFFSETS[order], opacity: 0, force3D: true });
     });
 
     // Reveal stack — positions already set, nothing jumps
     gsap.set('#letter-stack', { visibility: 'visible' });
 
     // ── Timeline ────────────────────────────────────────────────
-    gsap.timeline({ delay: 0.15 })
+    // Durations bumped — slower curve = browser has more time per frame,
+    // expo.out tail is even more luxurious.
+    gsap.timeline({ delay: 0.1 })
 
       .to([...leftGroup, ...rightGroup], {
         x: 0,
         opacity: 1,
-        duration: 2.2,
+        duration: 3.4,        // was 2.2
         ease: 'expo.out',
+        force3D: true,
       })
 
-      // Rays fade in while letters are in their slow tail (~0.7s in)
+      // Rays fade in during the letters' slow tail.
+      // Letter duration 3.4 with '-=2.4' fires rays at t=1.0 — by then
+      // letters are visually ~88% settled (expo.out covers distance early).
       .to(rays, {
         opacity: 1,
-        duration: 1.4,
+        duration: 2.2,        // was 1.4
         ease: 'expo.out',
-        stagger: 0.2,
-      }, '-=1.6');
-  });
+        stagger: 0.25,
+        force3D: true,
+      }, '-=2.4');
+  };
+
+  // Start ONLY after the loading screen has filled and dispatched its
+  // completion event. Belt-and-suspenders fallback below ensures the
+  // page is never left static if the event somehow doesn't fire.
+  let started = false;
+  const startOnce = () => {
+    if (started) return;
+    started = true;
+    runIntro();
+  };
+
+  window.addEventListener('inferstellen:loaded', startOnce, { once: true });
+  window.addEventListener('load', () => setTimeout(startOnce, 500));
 </script>
