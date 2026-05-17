@@ -1,6 +1,6 @@
 # INFERSTELLEN — Site Documentation
 
-> Last updated: 2026-05-16
+> Last updated: 2026-05-16 (homepage hero)
 > Framework: Astro 4 + Tailwind CSS + TypeScript
 
 ---
@@ -230,6 +230,30 @@ npm run preview   # preview the dist/ build locally
 ---
 
 ## Changelog
+
+### 2026-05-17 — Ray parenting fix
+- `inferstellen-ray-1.png` is now a child of the letter-9 (L) wrapper div
+- `inferstellen-ray-2.png` is now a child of the letter-10 (L) wrapper div
+- Letters 9 and 10 use `.letter-wrap` divs instead of plain `<img>` — wrap handles position animation, ray rides along via DOM hierarchy, eliminating fade-in misalignment
+- GSAP now selects by `[data-group]` attribute, targeting both plain `.letter` imgs and `.letter-wrap` divs uniformly
+
+### 2026-05-16 — Hero animation fixes + header/footer removed
+- `landscape/Header.astro` and `landscape/Footer.astro` emptied — components preserved for future redesign, nothing renders
+- Hero animation overhauled: offsets reduced from vw-scale to small px values (10–80px), letters now fade in from opacity 0 simultaneously with movement
+- Easing changed to `power2.in` (ease in) as specified
+- Flicker fix: `will-change: transform, opacity` added to all letter images (promotes each to its own GPU layer); animation now starts on `window.load` (after all images decoded) instead of DOM ready
+- `window.load` approach ensures no flicker from partially-loaded images starting animation early
+
+### 2026-05-16 — Homepage hero animation
+- Installed GSAP 3
+- `src/pages/index.astro`: full hero banner built
+- 14 assets used: 12 letter PNGs + 2 light ray PNGs, all from `/landscape/inferstellen-banner/`
+- Images are 4320×2160 (exactly 2:1 / 16:9). Stack sized with `aspect-ratio: 2/1; width: min(90vw, calc(80svh * 2))` — fits any screen without JS
+- All 12 letter images share `grid-area: 1/1` (CSS grid stack) — perfectly aligned at rest
+- On load: letters 1–6 fly in from left (letter 1 travels farthest at −1.5vw, letter 6 travels least at −0.18vw), letters 7–12 fly in from right (mirror offsets). All converge simultaneously with `power3.out` ease over 1.4s
+- After letters settle: ray-1 then ray-2 fade in sequentially (`power2.inOut`, 0.9s, 0.2s stagger)
+- Stack hidden via CSS `visibility: hidden` until GSAP sets start positions — zero flash on load
+- Landscape header changed from `sticky` to `fixed` — floats over the hero at full viewport height
 
 ### 2026-05-16 — Season 1: portrait locked
 - `portrait/Layout.astro` now renders a fullscreen "rotate your device" screen on all portrait screens
