@@ -4,14 +4,19 @@
   ----------------
   Site-wide animated particle field built on tsParticles.
 
-  Layers, all in one particle system using min/max ranges for variety:
-    · Small bright dots ............. "stars"
-    · Medium translucent circles .... "bubbles"
-    · Large faint puffs ............. "smoke"
+  Behaviour:
+    · Particles continuously rise from the bottom of the viewport
+      and evaporate off the top. Always on; the page loads mid-stream.
+    · 6 emitters at the bottom edge spawn a mix of:
+        circles, squares, triangles
+        each in filled and stroked variants
+      All in the cosmic palette, with size & opacity variance.
+    · Cursor behaves like a hand passing through water:
+      particles smoothly part around it, then sweep back into place
+      with `ease-in-out-quad` for natural fluid motion.
 
-  Interactivity: particles repel from the cursor like opposing magnetic poles.
-  Detection happens on `window`, so the canvas itself can sit behind everything
-  (pointer-events: none) and mouse interaction still works perfectly.
+  Interaction detection is on `window` so the canvas can sit behind
+  everything with `pointer-events: none` and still receive mouse events.
 */
 ---
 
@@ -24,10 +29,10 @@
     width: 100vw;
     height: 100vh;
     z-index: 0;
-    pointer-events: none;     /* clicks/scroll pass through to content */
+    pointer-events: none;
   }
 
-  /* All page content rendered above the background */
+  /* Page content rendered above the background canvas */
   #cosmic-bg ~ * {
     position: relative;
     z-index: 1;
@@ -40,6 +45,40 @@
 
   await loadSlim(tsParticles);
 
+  // Cosmic palette — used for both fills and strokes
+  const PALETTE = ['#7b9cff', '#a78bfa', '#f0abfc', '#5eead4', '#ffffff'];
+
+  /*
+    Emitter factory.
+    Each emitter sits at the bottom of the viewport (y:100%), spans the
+    full width (width:100%, height:0 — a line), and shoots particles upward.
+  */
+  const makeEmitter = (shape, isStroked, sizeMin, sizeMax) => ({
+    direction: 'top',
+    rate: { quantity: 1, delay: 1.4 },         // 1 particle every 1.4s per emitter
+    position: { x: 50, y: 100 },                // center-bottom
+    size: { width: 100, height: 0, mode: 'percent' }, // line across full width
+    particles: {
+      shape: { type: shape },
+      size: {
+        value: { min: sizeMin, max: sizeMax },
+        animation: { enable: true, speed: 0.4, sync: false, startValue: 'random' },
+      },
+      color: { value: PALETTE },
+      // Stroked variants have very low fill so the outline reads cleanly;
+      // filled variants have stronger fill and no stroke.
+      opacity: isStroked
+        ? { value: { min: 0.04, max: 0.14 } }
+        : { value: { min: 0.20, max: 0.55 } },
+      ...(isStroked && {
+        stroke: {
+          width: 1.5,
+          color: { value: PALETTE },
+        },
+      }),
+    },
+  });
+
   await tsParticles.load({
     id: 'cosmic-bg',
     options: {
@@ -47,70 +86,61 @@
       detectRetina: true,
       background: { color: 'transparent' },
 
+      // Initial population — scattered across the viewport so the system
+      // feels alive on first paint, not empty waiting for emitters.
+      // These mix all three shapes via the global shape array.
       particles: {
         number: {
-          value: 110,
-          density: { enable: true, width: 1600, height: 900 },
+          value: 70,
+          density: { enable: false },
         },
-
-        // Cosmic palette: blues, violets, magenta, cyan, white
-        color: {
-          value: ['#7b9cff', '#a78bfa', '#f0abfc', '#5eead4', '#ffffff'],
-        },
-
-        shape: { type: 'circle' },
-
-        // Wide opacity range — some particles barely visible (smoke),
-        // others bright enough to read as stars. Animated for "twinkle".
+        color: { value: PALETTE },
+        shape: { type: ['circle', 'square', 'triangle'] },
         opacity: {
-          value: { min: 0.05, max: 0.5 },
-          animation: {
-            enable: true,
-            speed: 0.6,
-            sync: false,
-            startValue: 'random',
-          },
+          value: { min: 0.1, max: 0.5 },
+          animation: { enable: true, speed: 0.4, sync: false, startValue: 'random' },
         },
-
-        // Wide size range — small dots feel like stars, larger ones like bubbles,
-        // largest like soft smoke puffs. Animated to subtly breathe.
         size: {
-          value: { min: 0.5, max: 7 },
-          animation: {
-            enable: true,
-            speed: 1.5,
-            sync: false,
-            startValue: 'random',
-          },
+          value: { min: 1, max: 10 },
+          animation: { enable: true, speed: 0.4, sync: false, startValue: 'random' },
         },
-
         move: {
           enable: true,
-          speed: { min: 0.1, max: 0.6 },
-          direction: 'none',
-          random: true,
-          straight: false,
-          outModes: { default: 'out' },
+          direction: 'top',
+          speed: { min: 0.3, max: 1.2 },
+          random: false,
+          straight: false,                    // natural side-to-side drift
+          outModes: {
+            default: 'destroy',
+            bottom: 'none',                   // don't kill particles spawning from below
+          },
         },
       },
 
+      // Six emitters: 3 shapes × (filled, stroked)
+      emitters: [
+        makeEmitter('circle',   false, 2, 9),  // filled circles
+        makeEmitter('circle',   true,  4, 13), // hollow circles
+        makeEmitter('square',   false, 2, 7),  // filled squares
+        makeEmitter('square',   true,  3, 9),  // hollow squares
+        makeEmitter('triangle', false, 2, 8),  // filled triangles
+        makeEmitter('triangle', true,  3, 10), // hollow triangles
+      ],
+
       interactivity: {
-        // Listen on window — works regardless of canvas pointer-events
         detectsOn: 'window',
         events: {
-          onHover: {
-            enable: true,
-            mode: 'repulse',
-          },
+          onHover: { enable: true, mode: 'repulse' },
           resize: { enable: true },
         },
         modes: {
+          // Water-like cursor: gentle push, long smooth return
           repulse: {
-            distance: 180,
-            duration: 0.6,
-            factor: 100,
-            speed: 1.5,
-            easing: 'ease-out-quad',
+            distance: 140,                    // localized radius (not too wide)
+            duration: 1.6,                    // long return = "sweeps back into place"
+            factor: 55,                       // gentle push force
+            speed: 0.7,                       // slow fluid motion
+            easing: 'ease-in-out-quad',       // symmetric ease on push AND return
           },
         },
       },

@@ -237,6 +237,18 @@ npm run preview   # preview the dist/ build locally
 - Letters 9 and 10 use `.letter-wrap` divs instead of plain `<img>` — wrap handles position animation, ray rides along via DOM hierarchy, eliminating fade-in misalignment
 - GSAP now selects by `[data-group]` attribute, targeting both plain `.letter` imgs and `.letter-wrap` divs uniformly
 
+### 2026-05-17 — Cosmic background v2: rising shapes + water cursor
+- Particles now continuously rise from the bottom edge and evaporate off the top — always-on, page loads mid-stream (70 initial particles pre-populate)
+- 6 dedicated emitters at the bottom: circles, squares, triangles — each in filled AND stroked variants
+- Stroked variants: 1.5px stroke, very low fill opacity (0.04–0.14) so the outline reads cleanly
+- Filled variants: solid fill with opacity 0.20–0.55
+- All variants share the cosmic palette (`#7b9cff` `#a78bfa` `#f0abfc` `#5eead4` `#ffffff`) and pick from it randomly per particle
+- Per-shape size ranges tuned: circles up to 13px, squares up to 9px, triangles up to 10px
+- Cursor behavior changed from "magnet" to "water": `repulse` with `duration: 1.6s`, `factor: 55`, `speed: 0.7`, `easing: 'ease-in-out-quad'` — particles part smoothly around cursor and sweep back into place
+- `outModes.bottom: 'none'` so emitter spawns aren't killed at the bottom edge
+- All particles destroyed at top to keep population bounded
+- Initial particle direction set to `'top'` with `random: false`, `straight: false` for natural side-to-side drift
+
 ### 2026-05-17 — Cosmic interactive background
 - Removed damascus texture background (didn't scale well to wider screens)
 - Installed `@tsparticles/engine` + `@tsparticles/slim` (used `--ignore-scripts` to skip tsParticles' known broken postinstall donation banner)
