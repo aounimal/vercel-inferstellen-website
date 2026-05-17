@@ -237,6 +237,14 @@ npm run preview   # preview the dist/ build locally
 - Letters 9 and 10 use `.letter-wrap` divs instead of plain `<img>` — wrap handles position animation, ray rides along via DOM hierarchy, eliminating fade-in misalignment
 - GSAP now selects by `[data-group]` attribute, targeting both plain `.letter` imgs and `.letter-wrap` divs uniformly
 
+### 2026-05-16 — Rays parented to L letters (user change)
+- `ray-1` is now a child of `inferstellen-9-l.png` (letter L #1)
+- `ray-2` is now a child of `inferstellen-10-l.png` (letter L #2)
+- Each L+ray pair lives inside a `.letter-wrap` div which carries the `data-group`/`data-order` attributes
+- During the converging animation the rays travel with their parent L letter — zero risk of positional drift between glow source and ray
+- Selector updated from `.letter` to `[data-group="..."]` so the animation catches both plain letter images and the wrapped pairs uniformly
+- Final easing values locked in: letters `expo.out` 2.2s, rays `expo.out` 1.4s starting at letter-anim − 1.6s
+
 ### 2026-05-16 — Hero animation fixes + header/footer removed
 - `landscape/Header.astro` and `landscape/Footer.astro` emptied — components preserved for future redesign, nothing renders
 - Hero animation overhauled: offsets reduced from vw-scale to small px values (10–80px), letters now fade in from opacity 0 simultaneously with movement
