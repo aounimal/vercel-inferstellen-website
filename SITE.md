@@ -181,6 +181,18 @@ All routes live in `src/lib/routes.ts`. Pages are lazy-loaded via `React.lazy` i
 
 ## Changelog
 
+### 2026-05-17 — Real preloader + background page warmup
+- **`LoadingScreen` is now an honest preloader, not a fake progress bar.** It actually preloads every critical asset via `new Image()` and waits on `document.fonts.ready` before revealing the site. The progress percentage reflects real completion across both pools.
+- **New `src/lib/assetManifest.ts`** — single source of truth for what gets preloaded:
+  - `CRITICAL_IMAGES` (17 entries): logo, icon, 12 hero letters, 2 rays — everything the homepage paints on first frame
+  - `BACKGROUND_ROUTE_IMPORTS` (16 entries): dynamic imports of every non-home route chunk
+  - `BACKGROUND_IMAGES`: non-critical media for future gallery pages
+- **New `BackgroundPreloader` component**, mounted in `RootLayout`. After `inferstellen:loaded` fires, it defers ~1s (giving the hero animation uncontested bandwidth), then fire-and-forgets every entry in `BACKGROUND_ROUTE_IMPORTS` and `BACKGROUND_IMAGES`. The browser caches them silently. Subsequent route navigations are instant.
+- **Vite chunk dedup**: each route file is referenced both by `React.lazy()` in `App.tsx` and by the manifest's dynamic import; Vite/Rollup correctly emits a single chunk per route and the browser only fetches it once.
+- **Global `window.__inferstellenLoaded` flag** prevents the loader from re-mounting on HMR / fast remounts.
+- **HeroLetterStack simplified** — no longer counts its own 14 PNGs. Trusts the LoadingScreen guarantee that they're cached, just waits for `inferstellen:loaded` (or short-circuits via the global flag if it already fired). 8s safety timeout retained.
+- Safety: 20s hard timeout in LoadingScreen force-finishes if any asset hangs.
+
 ### 2026-05-17 — Header is now just a floating logo
 - Removed the full-width header bar entirely. Header is now a tiny `fixed top-0 left-0` element containing only the logo as a home button.
 - Removed the scroll-aware backdrop blur (no bar = nothing to blur).

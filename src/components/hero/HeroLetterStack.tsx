@@ -5,31 +5,22 @@
   single 2:1 banner. Letters 9 and 10 carry attached ray glyphs that
   fade in once the letters are ~67% settled.
 
-  Reliability strategy (so the animation never glitches on cache hits
-  or lazy-load timing races):
+  Now that LoadingScreen guarantees all 14 hero PNGs are preloaded
+  into the browser cache before the site is revealed, this component
+  simply waits on `inferstellen:loaded` (or the global flag if it
+  already fired from a prior mount) and runs the animation.
 
-    1. Each letter is rendered with its INITIAL offset + opacity:0
-       set inline in JSX. Even before any JS runs, the letters are in
-       their pre-animation state — no FOUC, no flash of natural-position
-       images while waiting for GSAP.
-
-    2. The `.letter-stack` wrapper starts with `visibility: hidden`.
-       GSAP flips it to visible the moment its set() calls are
-       guaranteed to have been applied.
-
-    3. The hero waits for ALL 14 of its own images to fire `load`
-       (or `error`) before triggering the animation. It does NOT
-       depend on the global LoadingScreen event — that event can fire
-       prematurely because LoadingScreen counts images at mount time,
-       which is before lazy-loaded pages have rendered their content.
+  Anti-FOUC: each letter is rendered with its initial offset + opacity:0
+  baked inline in JSX so the pre-animation state is locked at JSX render
+  time. No flash possible even if JS is delayed.
 */
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useGSAP } from '@gsap/react';
 import { gsap } from '@/lib/gsap';
+import { LOADED_EVENT } from '@/components/LoadingScreen';
 
 const LEFT_OFFSETS  = [-130, -100, -74, -52, -34, -18]; // I N F E R S
 const RIGHT_OFFSETS = [  18,   34,  52,  74, 100, 130]; // T E L L E N
-const TOTAL_HERO_IMAGES = 14; // 12 letters + 2 rays
 
 const baseStyle: React.CSSProperties = {
   gridArea: '1 / 1',
@@ -46,14 +37,23 @@ const letterStyle = (offsetPx: number): React.CSSProperties => ({
 
 export default function HeroLetterStack() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [imagesLoaded, setImagesLoaded] = useState(0);
-  const ready = imagesLoaded >= TOTAL_HERO_IMAGES;
+  const [ready, setReady] = useState(() =>
+    typeof window !== 'undefined' && Boolean(window.__inferstellenLoaded),
+  );
 
-  // Each <img> calls this from its onLoad / onError so we increment exactly
-  // once per asset (StrictMode-safe — counts are idempotent enough).
-  const onAssetSettled = useCallback(() => {
-    setImagesLoaded((n) => Math.min(n + 1, TOTAL_HERO_IMAGES));
-  }, []);
+  useEffect(() => {
+    if (ready) return;
+    const onLoaded = () => setReady(true);
+    window.addEventListener(LOADED_EVENT, onLoaded, { once: true });
+
+    // Safety: never trap the hero if the loaded event somehow doesn't fire.
+    const safety = window.setTimeout(() => setReady(true), 8000);
+
+    return () => {
+      window.removeEventListener(LOADED_EVENT, onLoaded);
+      window.clearTimeout(safety);
+    };
+  }, [ready]);
 
   useGSAP(
     () => {
@@ -64,8 +64,7 @@ export default function HeroLetterStack() {
       const rightGroup = gsap.utils.toArray<HTMLElement>('[data-group="right"]', root);
       const rays       = gsap.utils.toArray<HTMLElement>('.ray', root);
 
-      // Defensively re-assert initial state (JSX inline already has it, but
-      // this guards against StrictMode unmounts / re-renders).
+      // Defensively re-assert starting state (StrictMode / re-render safety).
       leftGroup.forEach((el) => {
         const order = parseInt(el.dataset.order ?? '0', 10);
         gsap.set(el, { x: LEFT_OFFSETS[order], opacity: 0, force3D: true });
@@ -76,7 +75,7 @@ export default function HeroLetterStack() {
       });
       gsap.set(rays, { opacity: 0 });
 
-      // All set — reveal the stack and run.
+      // Reveal the stack now that positions are guaranteed.
       gsap.set(root.querySelector('.letter-stack'), { visibility: 'visible' });
 
       const all = [...leftGroup, ...rightGroup];
@@ -94,15 +93,6 @@ export default function HeroLetterStack() {
     },
     { scope: containerRef, dependencies: [ready] },
   );
-
-  // Belt-and-suspenders: if an image never fires load/error (cache quirk
-  // on some browsers), trip readiness after 4s so the page never traps.
-  useGSAP(() => {
-    const id = window.setTimeout(() => {
-      setImagesLoaded((n) => (n >= TOTAL_HERO_IMAGES ? n : TOTAL_HERO_IMAGES));
-    }, 4000);
-    return () => window.clearTimeout(id);
-  }, []);
 
   return (
     <section
@@ -123,8 +113,6 @@ export default function HeroLetterStack() {
             alt=""
             draggable={false}
             loading="eager"
-            onLoad={onAssetSettled}
-            onError={onAssetSettled}
             className="letter block w-full h-full"
             style={letterStyle(LEFT_OFFSETS[idx])}
           />
@@ -140,8 +128,6 @@ export default function HeroLetterStack() {
             alt=""
             draggable={false}
             loading="eager"
-            onLoad={onAssetSettled}
-            onError={onAssetSettled}
             className="letter block w-full h-full"
             style={letterStyle(RIGHT_OFFSETS[idx])}
           />
@@ -159,8 +145,6 @@ export default function HeroLetterStack() {
             alt=""
             draggable={false}
             loading="eager"
-            onLoad={onAssetSettled}
-            onError={onAssetSettled}
             className="absolute inset-0 w-full h-full"
             style={{ pointerEvents: 'none' }}
           />
@@ -169,8 +153,6 @@ export default function HeroLetterStack() {
             alt=""
             draggable={false}
             loading="eager"
-            onLoad={onAssetSettled}
-            onError={onAssetSettled}
             className="ray absolute inset-0 w-full h-full"
             style={{ willChange: 'opacity', opacity: 0, pointerEvents: 'none' }}
           />
@@ -188,8 +170,6 @@ export default function HeroLetterStack() {
             alt=""
             draggable={false}
             loading="eager"
-            onLoad={onAssetSettled}
-            onError={onAssetSettled}
             className="absolute inset-0 w-full h-full"
             style={{ pointerEvents: 'none' }}
           />
@@ -198,8 +178,6 @@ export default function HeroLetterStack() {
             alt=""
             draggable={false}
             loading="eager"
-            onLoad={onAssetSettled}
-            onError={onAssetSettled}
             className="ray absolute inset-0 w-full h-full"
             style={{ willChange: 'opacity', opacity: 0, pointerEvents: 'none' }}
           />
@@ -215,8 +193,6 @@ export default function HeroLetterStack() {
             alt=""
             draggable={false}
             loading="eager"
-            onLoad={onAssetSettled}
-            onError={onAssetSettled}
             className="letter block w-full h-full"
             style={letterStyle(RIGHT_OFFSETS[idx + 4])}
           />

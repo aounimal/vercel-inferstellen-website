@@ -1,74 +1,131 @@
 /*
   LoadingScreen
   -------------
-  macOS-style pill loading bar shown once on initial app mount.
+  Real preloader, not a fake progress bar.
 
-  · Tracks every <img> on the page (excluding its own logo).
-  · Fills proportionally as images load; snaps to 100% when complete.
-  · Fades out, dispatches `inferstellen:loaded` event, then unmounts.
+  On mount:
+    1. Pre-fetches every entry in CRITICAL_IMAGES via `new Image()` so the
+       browser cache is warm before any page component requests them.
+    2. Awaits `document.fonts.ready` so the chosen font families (Inter,
+       Inter Tight, JetBrains Mono) are decoded before reveal — prevents
+       any FOIT/FOUT flash on the hero or headings.
+    3. Updates the progress bar based on real completion across both
+       (images each weight 1 unit; fonts.ready weights 1 unit too).
+    4. When everything is settled, sets a global flag, dispatches
+       `inferstellen:loaded`, fades out, and unmounts.
 
-  Lives once in RootLayout — only appears on first load, never on
-  subsequent route changes (which are just React Router transitions).
+  Subsequent re-mounts (HMR, future route logic) short-circuit via the
+  `window.__inferstellenLoaded` flag — the loader never re-shows after
+  the first successful run.
+
+  Safety net: 20s hard timeout force-finishes the loader if any asset
+  fails to fire `load` or `error`.
 */
 import { useEffect, useRef, useState } from 'react';
+import { CRITICAL_IMAGES } from '@/lib/assetManifest';
 
 export const LOADED_EVENT = 'inferstellen:loaded';
+const FADE_DURATION_MS = 600;
+const HOLD_BEFORE_FADE_MS = 280;
+const SAFETY_TIMEOUT_MS = 20000;
+
+declare global {
+  interface Window {
+    /** Set to true once the initial preload + fade completes. */
+    __inferstellenLoaded?: boolean;
+  }
+}
+
+const preloadImage = (src: string, onDone: () => void) => {
+  const img = new Image();
+  const done = () => onDone();
+  img.onload = done;
+  img.onerror = done;
+  img.src = src;
+};
 
 export default function LoadingScreen() {
   const [progress, setProgress] = useState(0);
   const [fadingOut, setFadingOut] = useState(false);
   const [removed, setRemoved] = useState(false);
-  const finishedRef = useRef(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const cancelledRef = useRef(false);
 
   useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
+    // If the app has already finished loading once, never re-show.
+    if (window.__inferstellenLoaded) {
+      setRemoved(true);
+      return;
+    }
 
-    // Capture images already mounted in the DOM at this point.
-    const images = Array.from(document.querySelectorAll('img')).filter(
-      (img) => !img.closest('#loading-screen'),
-    );
+    cancelledRef.current = false;
+    let imagesDone = 0;
+    let fontsDone = false;
+    const totalUnits = CRITICAL_IMAGES.length + 1; // +1 for fonts.ready
 
-    const total = images.length;
-    let loaded = 0;
+    const recalc = () => {
+      if (cancelledRef.current) return;
+      const completed = imagesDone + (fontsDone ? 1 : 0);
+      setProgress(Math.min(99, (completed / totalUnits) * 100));
+    };
 
+    let finished = false;
     const finish = () => {
-      if (finishedRef.current) return;
-      finishedRef.current = true;
+      if (finished || cancelledRef.current) return;
+      finished = true;
       setProgress(100);
-
-      // Brief hold, then fade + notify.
       window.setTimeout(() => {
+        if (cancelledRef.current) return;
         setFadingOut(true);
+        window.__inferstellenLoaded = true;
         window.dispatchEvent(new CustomEvent(LOADED_EVENT));
-        window.setTimeout(() => setRemoved(true), 600);
-      }, 200);
+        window.setTimeout(() => {
+          if (!cancelledRef.current) setRemoved(true);
+        }, FADE_DURATION_MS);
+      }, HOLD_BEFORE_FADE_MS);
     };
 
-    const tick = () => {
-      loaded = Math.min(loaded + 1, total);
-      const pct = total === 0 ? 100 : (loaded / total) * 100;
-      setProgress(pct);
-      if (loaded >= total) finish();
+    // Track when both pools complete.
+    let pendingImages = CRITICAL_IMAGES.length;
+    const checkAllDone = () => {
+      if (pendingImages === 0 && fontsDone) finish();
     };
 
-    if (total === 0) {
-      finish();
+    // Kick off image preloads.
+    if (pendingImages === 0) {
+      // No images to preload — still wait on fonts.
     } else {
-      images.forEach((img) => {
-        if ((img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0) {
-          tick();
-        } else {
-          img.addEventListener('load', tick, { once: true });
-          img.addEventListener('error', tick, { once: true });
-        }
+      CRITICAL_IMAGES.forEach((src) => {
+        preloadImage(src, () => {
+          if (cancelledRef.current) return;
+          imagesDone++;
+          pendingImages--;
+          recalc();
+          checkAllDone();
+        });
       });
     }
 
-    // Safety net: force-finish after 15s.
-    const safety = window.setTimeout(finish, 15000);
-    return () => window.clearTimeout(safety);
+    // Wait for fonts. document.fonts may not exist on very old browsers.
+    const fontsReady = document.fonts?.ready ?? Promise.resolve();
+    fontsReady.then(() => {
+      if (cancelledRef.current) return;
+      fontsDone = true;
+      recalc();
+      checkAllDone();
+    });
+
+    // Safety net.
+    const safety = window.setTimeout(() => {
+      if (cancelledRef.current || finished) return;
+      // eslint-disable-next-line no-console
+      console.warn('[LoadingScreen] Safety timeout reached — forcing finish.');
+      finish();
+    }, SAFETY_TIMEOUT_MS);
+
+    return () => {
+      cancelledRef.current = true;
+      window.clearTimeout(safety);
+    };
   }, []);
 
   if (removed) return null;
@@ -76,7 +133,6 @@ export default function LoadingScreen() {
   return (
     <div
       id="loading-screen"
-      ref={rootRef}
       role="status"
       aria-label="Loading"
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black transition-opacity duration-500"

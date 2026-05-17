@@ -17,6 +17,7 @@ import LoadingScreen, { LOADED_EVENT } from '@/components/LoadingScreen';
 import CustomCursor from '@/components/CustomCursor';
 import SmoothScroll from '@/components/SmoothScroll';
 import InteractionGuard from '@/components/InteractionGuard';
+import BackgroundPreloader from '@/components/BackgroundPreloader';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import '@/lib/gsap'; // register GSAP config globally
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <main className="relative z-[1] min-h-svh">{children}</main>
       <Footer />
       <CustomCursor />
+      <BackgroundPreloader />
       {showLoader && <LoadingScreen />}
     </SmoothScroll>
   );
