@@ -181,6 +181,27 @@ All routes live in `src/lib/routes.ts`. Pages are lazy-loaded via `React.lazy` i
 
 ## Changelog
 
+### 2026-05-17 — Hero stability + nav removal + particle fade
+- **Fixed hero glitch on cached reloads**: root cause was `HeroLetterStack` depending on `inferstellen:loaded` from `LoadingScreen`. Because pages are lazy-loaded, LoadingScreen mounted before the hero PNGs were in the DOM, found zero images to track, fired its `loaded` event immediately, and the hero animation started while its own images were still decoding — causing partial letters and misaligned positions.
+  - Hero is now **self-contained**: ignores the global loaded event entirely, counts its OWN 14 PNGs via `onLoad`/`onError`, and only animates once they're all settled.
+  - **Anti-FOUC**: every letter is rendered with its initial offset + opacity:0 baked into inline `style` props, so the pre-animation state is locked in at JSX render time. No flash of natural-position images is possible even if JS is slow.
+  - 4s safety timeout trips readiness if a browser fails to fire load events.
+- **Header nav removed**: ABOUT, SERVICES, PROJECTS, CASE STUDIES, CONTACT, and the "Let's talk" CTA are gone. Header now contains only the logo (as a home button). Nav placement to be reconsidered later.
+- **Particles dissolve before reaching the top**: opacity animation now runs from `max` → `min` (0) with `destroy: 'min'`, taking ~7 seconds. Combined with the upward speed of 0.3–1.2, particles fade and die around 1/3 from the top of the viewport — no more shapes hitting the ceiling.
+
+### 2026-05-17 — Lock down browser interactions
+- **No text selection** anywhere except inputs / textareas / contenteditable (`user-select: none` on `html, body`, re-enabled for form elements)
+- **No image dragging** anywhere (`-webkit-user-drag: none` on all `<img>`)
+- **No right-click menu, no native drag, no select-start** — new `InteractionGuard` component mounted in `RootLayout` adds global listeners for `contextmenu`, `dragstart`, and `selectstart` that `preventDefault()` unless the target is a form element
+- **Hero letter PNGs**: added `pointer-events: none` so the INFERSTELLEN letters can't be grabbed even if a browser bypasses the global guard — eliminates the click-drag freeze on the hero entirely
+- No tap-highlight on mobile (`-webkit-tap-highlight-color: transparent`)
+
+### 2026-05-17 — Kill all particle interaction
+- Clicks were spawning particles and freezing the cursor / glitching the INFERSTELLEN letters — caused by tsParticles' **default** `onClick: 'push'` behaviour that was still active even after removing the custom click-burst handler.
+- Explicitly disabled `onClick`, `onHover`, and `onDiv` in `interactivity.events`
+- Switched `detectsOn: 'window'` → `detectsOn: 'canvas'` — listeners attach to the canvas, which has `pointer-events: none`, so no mouse events ever reach the particle engine
+- Particles are now purely ambient. Zero interaction overhead per click/move.
+
 ### 2026-05-17 — Cursor fix + tweaks
 - **Fixed custom cursor stuck at top-left**: the previous version captured `dotRef.current` inside `useEffect` before the component had actually mounted its DOM (because it returned `null` until `setEnabled(true)` ran). Refs are now read lazily inside the RAF tick so they're always current.
 - **Cosmic background: removed click-burst.** Background is now purely ambient — no mouse interaction at all.
