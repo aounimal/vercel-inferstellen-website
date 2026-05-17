@@ -237,6 +237,27 @@ npm run preview   # preview the dist/ build locally
 - Letters 9 and 10 use `.letter-wrap` divs instead of plain `<img>` — wrap handles position animation, ray rides along via DOM hierarchy, eliminating fade-in misalignment
 - GSAP now selects by `[data-group]` attribute, targeting both plain `.letter` imgs and `.letter-wrap` divs uniformly
 
+### 2026-05-17 — Cosmic interactive background
+- Removed damascus texture background (didn't scale well to wider screens)
+- Installed `@tsparticles/engine` + `@tsparticles/slim` (used `--ignore-scripts` to skip tsParticles' known broken postinstall donation banner)
+- Created `src/components/common/CosmicBackground.astro` — site-wide animated particle field
+- Mounted in `BaseLayout.astro` so it appears on every page (landscape and portrait)
+- Layered effect in a single particle system using min/max ranges:
+  - Small bright dots (stars, opacity 0.3–0.5, size 0.5–2)
+  - Medium translucent circles (bubbles, opacity 0.15–0.3, size 2–4)
+  - Large faint puffs (smoke, opacity 0.05–0.15, size 4–7)
+- Cosmic color palette: `#7b9cff` `#a78bfa` `#f0abfc` `#5eead4` `#ffffff`
+- Mouse interaction: `repulse` mode, 180px detection radius, particles flee from cursor like opposing magnets
+- Canvas is `position: fixed; inset: 0; pointer-events: none; z-index: 0` — page content sits above it
+- Interaction detection on `window` so it works through `pointer-events: none`
+- ~110 particles, 60fps cap, retina-aware
+
+### 2026-05-16 — Site-wide damascus background
+- Added seamless damascus texture as global site background at `/common/background.png`
+- Applied via `html, body` in BaseLayout's `<style is:global>` with `background-repeat: repeat`, `background-attachment: fixed`, and `background-size: 740px 740px`
+- Removed hard `background: #000` from `.hero` (homepage) and `.portrait-lock` so the texture shows through everywhere
+- Falls back to solid `#000` via `background-color` if the image is ever missing
+
 ### 2026-05-16 — Rays parented to L letters (user change)
 - `ray-1` is now a child of `inferstellen-9-l.png` (letter L #1)
 - `ray-2` is now a child of `inferstellen-10-l.png` (letter L #2)

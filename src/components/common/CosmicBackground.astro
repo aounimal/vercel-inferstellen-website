@@ -1,0 +1,119 @@
+---
+/*
+  CosmicBackground
+  ----------------
+  Site-wide animated particle field built on tsParticles.
+
+  Layers, all in one particle system using min/max ranges for variety:
+    · Small bright dots ............. "stars"
+    · Medium translucent circles .... "bubbles"
+    · Large faint puffs ............. "smoke"
+
+  Interactivity: particles repel from the cursor like opposing magnetic poles.
+  Detection happens on `window`, so the canvas itself can sit behind everything
+  (pointer-events: none) and mouse interaction still works perfectly.
+*/
+---
+
+<div id="cosmic-bg"></div>
+
+<style>
+  #cosmic-bg {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+    pointer-events: none;     /* clicks/scroll pass through to content */
+  }
+
+  /* All page content rendered above the background */
+  #cosmic-bg ~ * {
+    position: relative;
+    z-index: 1;
+  }
+</style>
+
+<script>
+  import { tsParticles } from '@tsparticles/engine';
+  import { loadSlim } from '@tsparticles/slim';
+
+  await loadSlim(tsParticles);
+
+  await tsParticles.load({
+    id: 'cosmic-bg',
+    options: {
+      fpsLimit: 60,
+      detectRetina: true,
+      background: { color: 'transparent' },
+
+      particles: {
+        number: {
+          value: 110,
+          density: { enable: true, width: 1600, height: 900 },
+        },
+
+        // Cosmic palette: blues, violets, magenta, cyan, white
+        color: {
+          value: ['#7b9cff', '#a78bfa', '#f0abfc', '#5eead4', '#ffffff'],
+        },
+
+        shape: { type: 'circle' },
+
+        // Wide opacity range — some particles barely visible (smoke),
+        // others bright enough to read as stars. Animated for "twinkle".
+        opacity: {
+          value: { min: 0.05, max: 0.5 },
+          animation: {
+            enable: true,
+            speed: 0.6,
+            sync: false,
+            startValue: 'random',
+          },
+        },
+
+        // Wide size range — small dots feel like stars, larger ones like bubbles,
+        // largest like soft smoke puffs. Animated to subtly breathe.
+        size: {
+          value: { min: 0.5, max: 7 },
+          animation: {
+            enable: true,
+            speed: 1.5,
+            sync: false,
+            startValue: 'random',
+          },
+        },
+
+        move: {
+          enable: true,
+          speed: { min: 0.1, max: 0.6 },
+          direction: 'none',
+          random: true,
+          straight: false,
+          outModes: { default: 'out' },
+        },
+      },
+
+      interactivity: {
+        // Listen on window — works regardless of canvas pointer-events
+        detectsOn: 'window',
+        events: {
+          onHover: {
+            enable: true,
+            mode: 'repulse',
+          },
+          resize: { enable: true },
+        },
+        modes: {
+          repulse: {
+            distance: 180,
+            duration: 0.6,
+            factor: 100,
+            speed: 1.5,
+            easing: 'ease-out-quad',
+          },
+        },
+      },
+    },
+  });
+</script>

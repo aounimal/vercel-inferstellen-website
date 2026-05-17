@@ -1,4 +1,6 @@
 ---
+import CosmicBackground from '@/components/common/CosmicBackground.astro';
+
 interface Props {
   title?: string;
   description?: string;
@@ -20,12 +22,17 @@ const {
     <meta name="description" content={description} />
     <title>{title}</title>
   </head>
-  <body class="bg-black text-white">
+  <body class="text-white">
+    <CosmicBackground />
     <slot />
   </body>
 </html>
 
 <style is:global>
+  html, body {
+    background-color: #000;
+  }
+
   /* Orientation switching — show/hide landscape vs portrait versions */
   .ls-only { display: none; }
   .pt-only { display: none; }
