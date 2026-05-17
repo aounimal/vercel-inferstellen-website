@@ -43,8 +43,12 @@
 <script>
   import { tsParticles } from '@tsparticles/engine';
   import { loadSlim } from '@tsparticles/slim';
+  // tsParticles v4 split emitters into a separate plugin — loadSlim no longer
+  // includes them. Without this plugin every emitter is silently ignored.
+  import { loadEmittersPlugin } from '@tsparticles/plugin-emitters';
 
   await loadSlim(tsParticles);
+  await loadEmittersPlugin(tsParticles);
 
   // Cosmic palette — used for both fills and strokes
   const PALETTE = ['#7b9cff', '#a78bfa', '#f0abfc', '#5eead4', '#ffffff'];

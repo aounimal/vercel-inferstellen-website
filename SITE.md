@@ -231,6 +231,20 @@ npm run preview   # preview the dist/ build locally
 
 ## Changelog
 
+### 2026-05-17 — tsParticles v4 emitters plugin + loading screen tweaks
+- **Root cause for missing particles**: tsParticles v4 split emitters out of the slim bundle into `@tsparticles/plugin-emitters`. Without explicitly loading it, every emitter was silently ignored — which is why the field stayed empty after `number.value` was dropped to 0.
+- Installed `@tsparticles/plugin-emitters@^4.0.2` and added `await loadEmittersPlugin(tsParticles)` alongside `loadSlim`. Particles now flow from the bottom.
+- Loading screen logo: `36px` → `44px` (slightly larger)
+- Loading screen content: added `transform: translateY(-40px)` so the logo+bar group sits just above vertical center
+
+### 2026-05-17 — Easing rewrite (movement + opacity split)
+- Letter movement easing: `expo.out` → `power2.out`. Distance distribution is now even (44% at 25%, 75% at 50%, 94% at 75%) instead of front-loaded (95% covered in first 30% with expo). Fixes the "fat start, snap to end" feel.
+- Opacity split out into its own parallel tween with `sine.inOut` (smooth symmetric fade) instead of inheriting `expo.out` from the movement tween. Gentle fade in both directions of the curve.
+- Rays easing: `expo.out` → `sine.out`, starts at absolute `1.8s` (when letters are ~67% settled with power2.out)
+- Cosmic emitters: each one now has its own explicit `move` block (direction, speed, outModes) and `rotate: ROTATION` instead of relying on global deep-merge inheritance — but this fix alone wasn't enough, the v4 emitters plugin issue above was the real blocker
+- Emitter rate increased: delay `0.5s` → `0.3s` per emitter (~20 particles/s total, populates faster after loading)
+- Cosmic-bg stacking rule moved out of CosmicBackground.astro and into BaseLayout's `<style is:global>` — Astro's scoped CSS prevented `#cosmic-bg ~ *` from matching cross-component siblings
+
 ### 2026-05-17 — Ray parenting fix
 - `inferstellen-ray-1.png` is now a child of the letter-9 (L) wrapper div
 - `inferstellen-ray-2.png` is now a child of the letter-10 (L) wrapper div
