@@ -237,6 +237,13 @@ npm run preview   # preview the dist/ build locally
 - Letters 9 and 10 use `.letter-wrap` divs instead of plain `<img>` — wrap handles position animation, ray rides along via DOM hierarchy, eliminating fade-in misalignment
 - GSAP now selects by `[data-group]` attribute, targeting both plain `.letter` imgs and `.letter-wrap` divs uniformly
 
+### 2026-05-17 — Cosmic background v3: rotation, density 3×, visible strokes
+- Added per-particle rotation: random initial angle (0–360°), random spin direction, random spin speed (1–5). Squares and triangles now tumble naturally; circles inherit it harmlessly
+- Initial particle count: 70 → 200 (2.8×)
+- Emitter delay: 1.4s → 0.5s per emitter (≈3× spawn rate, ~12 particles/sec total)
+- Fixed stroked variants being barely visible: opacity range raised from 0.04–0.14 to 0.25–0.55 (same as filled). The 1.5px stroke now reads clearly against the soft translucent fill
+- All 6 emitters still active (circle/square/triangle × filled/stroked)
+
 ### 2026-05-17 — Cosmic background v2: rising shapes + water cursor
 - Particles now continuously rise from the bottom edge and evaporate off the top — always-on, page loads mid-stream (70 initial particles pre-populate)
 - 6 dedicated emitters at the bottom: circles, squares, triangles — each in filled AND stroked variants

@@ -7,13 +7,14 @@
   Behaviour:
     · Particles continuously rise from the bottom of the viewport
       and evaporate off the top. Always on; the page loads mid-stream.
-    · 6 emitters at the bottom edge spawn a mix of:
+    · 6 emitters at the bottom edge spawn:
         circles, squares, triangles
-        each in filled and stroked variants
-      All in the cosmic palette, with size & opacity variance.
+        each in filled and stroked (hollow) variants
+      All in the cosmic palette, with size, opacity, and rotation variance.
+    · Every particle has a random starting angle, random spin direction,
+      and random spin speed — squares and triangles tumble naturally.
     · Cursor behaves like a hand passing through water:
-      particles smoothly part around it, then sweep back into place
-      with `ease-in-out-quad` for natural fluid motion.
+      particles smoothly part around it, then sweep back into place.
 
   Interaction detection is on `window` so the canvas can sit behind
   everything with `pointer-events: none` and still receive mouse events.
@@ -49,15 +50,30 @@
   const PALETTE = ['#7b9cff', '#a78bfa', '#f0abfc', '#5eead4', '#ffffff'];
 
   /*
+    Shared rotation config — random starting angle, random spin direction,
+    random spin speed. Lifted out so both the initial population and every
+    emitter pick it up via deep-merge inheritance.
+  */
+  const ROTATION = {
+    value: { min: 0, max: 360 },     // random initial angle
+    direction: 'random',             // CW or CCW per particle
+    animation: {
+      enable: true,
+      speed: { min: 1, max: 5 },     // varied spin speeds
+      sync: false,
+    },
+  };
+
+  /*
     Emitter factory.
-    Each emitter sits at the bottom of the viewport (y:100%), spans the
-    full width (width:100%, height:0 — a line), and shoots particles upward.
+    Each emitter sits at the bottom of the viewport, spans the full width
+    (a horizontal line at y:100%), and shoots particles upward.
   */
   const makeEmitter = (shape, isStroked, sizeMin, sizeMax) => ({
     direction: 'top',
-    rate: { quantity: 1, delay: 1.4 },         // 1 particle every 1.4s per emitter
-    position: { x: 50, y: 100 },                // center-bottom
-    size: { width: 100, height: 0, mode: 'percent' }, // line across full width
+    rate: { quantity: 1, delay: 0.5 },                // ~2 particles/s per emitter → 12/s total
+    position: { x: 50, y: 100 },                       // center-bottom
+    size: { width: 100, height: 0, mode: 'percent' },  // line across full width
     particles: {
       shape: { type: shape },
       size: {
@@ -65,14 +81,13 @@
         animation: { enable: true, speed: 0.4, sync: false, startValue: 'random' },
       },
       color: { value: PALETTE },
-      // Stroked variants have very low fill so the outline reads cleanly;
-      // filled variants have stronger fill and no stroke.
-      opacity: isStroked
-        ? { value: { min: 0.04, max: 0.14 } }
-        : { value: { min: 0.20, max: 0.55 } },
+      // Both variants now share the same opacity range so the stroke
+      // actually reads on the hollow ones. Filled stays solid; hollow
+      // shows a crisp outline with a soft translucent fill.
+      opacity: { value: { min: 0.25, max: 0.55 } },
       ...(isStroked && {
         stroke: {
-          width: 1.5,
+          width: 1.5,                                  // thin edge
           color: { value: PALETTE },
         },
       }),
@@ -86,45 +101,45 @@
       detectRetina: true,
       background: { color: 'transparent' },
 
-      // Initial population — scattered across the viewport so the system
-      // feels alive on first paint, not empty waiting for emitters.
-      // These mix all three shapes via the global shape array.
+      // Initial population — 200 scattered across the viewport so the
+      // system feels dense and alive on first paint.
       particles: {
         number: {
-          value: 70,
+          value: 200,                                  // 2.8× the previous 70
           density: { enable: false },
         },
         color: { value: PALETTE },
         shape: { type: ['circle', 'square', 'triangle'] },
         opacity: {
-          value: { min: 0.1, max: 0.5 },
+          value: { min: 0.15, max: 0.55 },
           animation: { enable: true, speed: 0.4, sync: false, startValue: 'random' },
         },
         size: {
           value: { min: 1, max: 10 },
           animation: { enable: true, speed: 0.4, sync: false, startValue: 'random' },
         },
+        rotate: ROTATION,                              // every particle tumbles
         move: {
           enable: true,
           direction: 'top',
           speed: { min: 0.3, max: 1.2 },
           random: false,
-          straight: false,                    // natural side-to-side drift
+          straight: false,                             // natural side-to-side drift
           outModes: {
             default: 'destroy',
-            bottom: 'none',                   // don't kill particles spawning from below
+            bottom: 'none',
           },
         },
       },
 
       // Six emitters: 3 shapes × (filled, stroked)
       emitters: [
-        makeEmitter('circle',   false, 2, 9),  // filled circles
-        makeEmitter('circle',   true,  4, 13), // hollow circles
-        makeEmitter('square',   false, 2, 7),  // filled squares
-        makeEmitter('square',   true,  3, 9),  // hollow squares
-        makeEmitter('triangle', false, 2, 8),  // filled triangles
-        makeEmitter('triangle', true,  3, 10), // hollow triangles
+        makeEmitter('circle',   false, 2, 9),   // filled circles
+        makeEmitter('circle',   true,  4, 13),  // hollow circles
+        makeEmitter('square',   false, 2, 7),   // filled squares
+        makeEmitter('square',   true,  3, 9),   // hollow squares
+        makeEmitter('triangle', false, 2, 8),   // filled triangles
+        makeEmitter('triangle', true,  3, 10),  // hollow triangles
       ],
 
       interactivity: {
@@ -136,11 +151,11 @@
         modes: {
           // Water-like cursor: gentle push, long smooth return
           repulse: {
-            distance: 140,                    // localized radius (not too wide)
-            duration: 1.6,                    // long return = "sweeps back into place"
-            factor: 55,                       // gentle push force
-            speed: 0.7,                       // slow fluid motion
-            easing: 'ease-in-out-quad',       // symmetric ease on push AND return
+            distance: 140,
+            duration: 1.6,
+            factor: 55,
+            speed: 0.7,
+            easing: 'ease-in-out-quad',
           },
         },
       },
