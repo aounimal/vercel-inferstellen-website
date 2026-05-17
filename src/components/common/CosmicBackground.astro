@@ -5,19 +5,13 @@
   Site-wide animated particle field built on tsParticles.
 
   Behaviour:
-    · Particles continuously rise from the bottom of the viewport
-      and evaporate off the top. Always on; the page loads mid-stream.
-    · 6 emitters at the bottom edge spawn:
-        circles, squares, triangles
-        each in filled and stroked (hollow) variants
-      All in the cosmic palette, with size, opacity, and rotation variance.
-    · Every particle has a random starting angle, random spin direction,
-      and random spin speed — squares and triangles tumble naturally.
-    · Cursor behaves like a hand passing through water:
-      particles smoothly part around it, then sweep back into place.
-
-  Interaction detection is on `window` so the canvas can sit behind
-  everything with `pointer-events: none` and still receive mouse events.
+    · Particles continuously rise from the bottom of the viewport.
+    · Multiple emitters spread across the full viewport width ensure
+      particles originate from all horizontal positions, not a single point.
+    · 3 shapes × (filled + stroked) variants, cosmic palette, random spin.
+    · No hover interaction.
+    · Click (and hold) spawns a burst of particles at the cursor position.
+      The spawn radius gradually expands while held, then stops on release.
 */
 ---
 
@@ -43,58 +37,54 @@
 <script>
   import { tsParticles } from '@tsparticles/engine';
   import { loadSlim } from '@tsparticles/slim';
-  // tsParticles v4 split emitters into a separate plugin — loadSlim no longer
-  // includes them. Without this plugin every emitter is silently ignored.
   import { loadEmittersPlugin } from '@tsparticles/plugin-emitters';
 
   await loadSlim(tsParticles);
   await loadEmittersPlugin(tsParticles);
 
-  // Cosmic palette — used for both fills and strokes
   const PALETTE = ['#7b9cff', '#a78bfa', '#f0abfc', '#5eead4', '#ffffff'];
 
-  /*
-    Shared rotation config — random starting angle, random spin direction,
-    random spin speed. Lifted out so both the initial population and every
-    emitter pick it up via deep-merge inheritance.
-  */
   const ROTATION = {
-    value: { min: 0, max: 360 },     // random initial angle
-    direction: 'random',             // CW or CCW per particle
+    value: { min: 0, max: 360 },
+    direction: 'random',
     animation: {
       enable: true,
-      speed: { min: 1, max: 5 },     // varied spin speeds
+      speed: { min: 1, max: 5 },
       sync: false,
     },
   };
 
   /*
-    Emitter factory.
-    Each emitter sits at the bottom of the viewport, spans the full width
-    (a horizontal line at y:100%), and shoots particles upward.
+    Background emitters — 10 spawn points spread evenly across the bottom
+    edge (x = 5, 15, 25 … 95 percent, y = 100%). Each point fires one
+    particle every ~5s on average, totalling ~2 particles/s across the width.
+    Using fixed x positions is reliable across all tsParticles versions.
   */
-  const makeEmitter = (shape, isStroked, sizeMin, sizeMax) => ({
-    direction: 'top',
-    rate: { quantity: 1, delay: 0.5 },                // ~2 particles/s per emitter → 12/s total
-    position: { x: 50, y: 100 },                       // center-bottom
-    size: { width: 100, height: 0, mode: 'percent' },  // line across full width
+  const X_POSITIONS = [5, 15, 25, 35, 45, 55, 65, 75, 85, 95];
+
+  const makeBgEmitter = (xPct: number) => ({
+    direction: 'top' as const,
+    rate: { quantity: 1, delay: 5 },
+    position: { x: xPct, y: 100 },
+    size: { width: 0, height: 0 },
     particles: {
-      shape: { type: shape },
+      shape: { type: ['circle', 'square', 'triangle'] },
       size: {
-        value: { min: sizeMin, max: sizeMax },
-        animation: { enable: true, speed: 0.4, sync: false, startValue: 'random' },
+        value: { min: 2, max: 10 },
+        animation: { enable: true, speed: 0.4, sync: false, startValue: 'random' as const },
       },
       color: { value: PALETTE },
-      // Both variants now share the same opacity range so the stroke
-      // actually reads on the hollow ones. Filled stays solid; hollow
-      // shows a crisp outline with a soft translucent fill.
       opacity: { value: { min: 0.25, max: 0.55 } },
-      ...(isStroked && {
-        stroke: {
-          width: 1.5,                                  // thin edge
-          color: { value: PALETTE },
-        },
-      }),
+      rotate: ROTATION,
+      move: {
+        enable: true,
+        direction: 'top' as const,
+        speed: { min: 0.3, max: 1.2 },
+        random: true,
+        straight: false,
+        outModes: { default: 'destroy' as const, bottom: 'none' as const },
+        angle: { value: 25, offset: 0 },
+      },
     },
   });
 
@@ -105,64 +95,106 @@
       detectRetina: true,
       background: { color: 'transparent' },
 
-      // Start empty — particles rise from the bottom over time.
-      // No initial scatter; the field fills up from below as emitters work.
       particles: {
-        number: {
-          value: 0,
-          density: { enable: false },
-        },
+        number: { value: 0, density: { enable: false } },
         color: { value: PALETTE },
         shape: { type: ['circle', 'square', 'triangle'] },
         opacity: {
           value: { min: 0.15, max: 0.55 },
-          animation: { enable: true, speed: 0.4, sync: false, startValue: 'random' },
+          animation: { enable: true, speed: 0.4, sync: false, startValue: 'random' as const },
         },
         size: {
           value: { min: 1, max: 10 },
-          animation: { enable: true, speed: 0.4, sync: false, startValue: 'random' },
+          animation: { enable: true, speed: 0.4, sync: false, startValue: 'random' as const },
         },
-        rotate: ROTATION,                              // every particle tumbles
+        rotate: ROTATION,
         move: {
           enable: true,
-          direction: 'top',
+          direction: 'top' as const,
           speed: { min: 0.3, max: 1.2 },
-          random: false,
-          straight: false,                             // natural side-to-side drift
-          outModes: {
-            default: 'destroy',
-            bottom: 'none',
-          },
+          random: true,
+          straight: false,
+          outModes: { default: 'destroy' as const, bottom: 'none' as const },
+          angle: { value: 20, offset: 0 },
         },
       },
 
-      // Six emitters: 3 shapes × (filled, stroked)
-      emitters: [
-        makeEmitter('circle',   false, 2, 9),   // filled circles
-        makeEmitter('circle',   true,  4, 13),  // hollow circles
-        makeEmitter('square',   false, 2, 7),   // filled squares
-        makeEmitter('square',   true,  3, 9),   // hollow squares
-        makeEmitter('triangle', false, 2, 8),   // filled triangles
-        makeEmitter('triangle', true,  3, 10),  // hollow triangles
-      ],
+      emitters: X_POSITIONS.map(makeBgEmitter),
 
+      // No hover interaction — clicks handled manually below
       interactivity: {
         detectsOn: 'window',
         events: {
-          onHover: { enable: true, mode: 'repulse' },
+          onHover: { enable: false },
           resize: { enable: true },
-        },
-        modes: {
-          // Water-like cursor: gentle push, long smooth return
-          repulse: {
-            distance: 140,
-            duration: 1.6,
-            factor: 55,
-            speed: 0.7,
-            easing: 'ease-in-out-quad',
-          },
         },
       },
     },
   });
+
+  /*
+    Click-to-spawn burst
+    --------------------
+    On mousedown: create a temporary emitter at cursor position via the
+    emitters plugin's runtime API (addEmitter is injected by the plugin).
+    While held: expand the spawn radius every 50ms.
+    On mouseup/mouseleave: close and discard the emitter.
+  */
+  // Cast to any — addEmitter is injected by the emitters plugin at runtime
+  // and is not part of the base Container type definition.
+  const container = tsParticles.domItem(0) as any;
+
+  let clickEmitter: any = null;
+  let growTimer: ReturnType<typeof setInterval> | null = null;
+  let spawnRadius = 8;
+  const MAX_RADIUS    = 90;
+  const GROW_STEP     = 3.5;
+  const GROW_INTERVAL = 50;
+
+  const stopBurst = () => {
+    if (growTimer !== null) { clearInterval(growTimer); growTimer = null; }
+    if (clickEmitter !== null) { clickEmitter.externalClose?.(); clickEmitter = null; }
+    spawnRadius = 8;
+  };
+
+  window.addEventListener('mousedown', (e: MouseEvent) => {
+    if (!container) return;
+    stopBurst();
+
+    const xPct = (e.clientX / window.innerWidth)  * 100;
+    const yPct = (e.clientY / window.innerHeight) * 100;
+
+    clickEmitter = container.addEmitter?.({
+      direction: 'none',
+      rate: { quantity: 2, delay: 0.08 },
+      position: { x: xPct, y: yPct },
+      size: { width: spawnRadius, height: spawnRadius, mode: 'precise' },
+      particles: {
+        shape: { type: ['circle', 'square', 'triangle'] },
+        color: { value: PALETTE },
+        opacity: { value: { min: 0.4, max: 0.8 } },
+        size: { value: { min: 2, max: 8 } },
+        rotate: ROTATION,
+        move: {
+          enable: true,
+          direction: 'none',
+          outModes: { default: 'destroy' },
+          speed: { min: 0.8, max: 2.2 },
+          random: true,
+          straight: false,
+        },
+        life: { duration: { value: 3, sync: false }, count: 1 },
+      },
+    }) ?? null;
+
+    growTimer = setInterval(() => {
+      if (!clickEmitter) return;
+      spawnRadius = Math.min(spawnRadius + GROW_STEP, MAX_RADIUS);
+      const opts = clickEmitter.options;
+      if (opts?.size) { opts.size.width = spawnRadius; opts.size.height = spawnRadius; }
+    }, GROW_INTERVAL);
+  });
+
+  window.addEventListener('mouseup',    stopBurst);
+  window.addEventListener('mouseleave', stopBurst);
 </script>

@@ -1,6 +1,6 @@
 # INFERSTELLEN — Site Documentation
 
-> Last updated: 2026-05-16 (homepage hero)
+> Last updated: 2026-05-17 (particle spread, click burst, no horizontal scroll)
 > Framework: Astro 4 + Tailwind CSS + TypeScript
 
 ---
@@ -230,6 +230,12 @@ npm run preview   # preview the dist/ build locally
 ---
 
 ## Changelog
+
+### 2026-05-17 — Particle spread + click burst + no horizontal scroll
+- **Particles now spread across the full viewport width** — replaced single center-bottom emitter (point source) with 10 fixed emitters at x = 5, 15, 25 … 95%, y = 100%. Each fires 1 particle/5s → ~2 particles/s total, evenly distributed. Fixed the "smoke pillar from one point" look.
+- **Hover repulse removed** — mouse movement no longer affects particles
+- **Click-to-spawn burst added** — mousedown creates a temporary emitter at the cursor position that spawns particles spreading outward. Hold longer = spawn radius grows (8px → 90px over ~3.5s). On mouseup/mouseleave the emitter is destroyed and radius resets. Particles from burst have `life.count: 1` so they fade and die naturally.
+- **Horizontal scrollbar eliminated** — added `overflow-x: hidden` to `html, body` in BaseLayout's global CSS
 
 ### 2026-05-17 — tsParticles v4 emitters plugin + loading screen tweaks
 - **Root cause for missing particles**: tsParticles v4 split emitters out of the slim bundle into `@tsparticles/plugin-emitters`. Without explicitly loading it, every emitter was silently ignored — which is why the field stayed empty after `number.value` was dropped to 0.
