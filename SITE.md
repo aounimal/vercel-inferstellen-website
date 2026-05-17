@@ -1,6 +1,6 @@
 # INFERSTELLEN — Site Documentation
 
-> Last updated: 2026-05-17 (particle spread, click burst, no horizontal scroll)
+> Last updated: 2026-05-17 (flat folder structure — no more landscape/portrait/common subfolders)
 > Framework: Astro 4 + Tailwind CSS + TypeScript
 
 ---
@@ -84,90 +84,66 @@ Every page wraps its content in two divs:
 /
 ├── src/
 │   ├── layouts/
-│   │   ├── BaseLayout.astro              ← single HTML shell (html/head/body + orientation CSS)
-│   │   ├── landscape/
-│   │   │   └── Layout.astro             ← landscape partial: LandscapeHeader + slot + LandscapeFooter
-│   │   └── portrait/
-│   │       └── Layout.astro             ← portrait partial: PortraitHeader + slot + PortraitFooter
+│   │   ├── BaseLayout.astro         ← single HTML shell (html/head/body + orientation CSS)
+│   │   ├── LandscapeLayout.astro    ← landscape partial: LandscapeHeader + slot + LandscapeFooter
+│   │   └── PortraitLayout.astro     ← portrait partial (Season 1: rotate-your-device screen)
 │   │
 │   ├── components/
-│   │   ├── landscape/
-│   │   │   ├── Header.astro             ← full horizontal nav bar
-│   │   │   └── Footer.astro             ← horizontal footer with logo + socials
-│   │   ├── portrait/
-│   │   │   ├── Header.astro             ← hamburger menu + slide-out nav
-│   │   │   └── Footer.astro             ← stacked/centered footer
-│   │   └── common/                      ← shared components (buttons, forms, etc.) — populated as built
+│   │   ├── CosmicBackground.astro   ← tsParticles field, mounted in BaseLayout
+│   │   ├── LoadingScreen.astro      ← macOS-style loading bar, mounted in BaseLayout
+│   │   ├── LandscapeHeader.astro    ← landscape nav (empty placeholder, to be designed)
+│   │   ├── LandscapeFooter.astro    ← landscape footer (empty placeholder)
+│   │   ├── PortraitHeader.astro     ← portrait hamburger header
+│   │   └── PortraitFooter.astro     ← portrait stacked footer
 │   │
 │   └── pages/
 │       ├── index.astro                        → /
-│       ├── about/
-│       │   └── index.astro                    → /about
-│       ├── blog/
-│       │   └── index.astro                    → /blog
-│       ├── careers/
-│       │   └── index.astro                    → /careers
-│       ├── case-studies/
-│       │   └── index.astro                    → /case-studies
-│       ├── contact/
-│       │   └── index.astro                    → /contact
-│       ├── faq/
-│       │   └── index.astro                    → /faq
-│       ├── privacy-policy/
-│       │   └── index.astro                    → /privacy-policy
-│       ├── projects/
-│       │   ├── index.astro                    → /projects
-│       │   └── [slug].astro                   → /projects/:slug (dynamic — populate getStaticPaths when ready)
-│       ├── services/
-│       │   ├── index.astro                    → /services
-│       │   ├── 3d-visualization.astro         → /services/3d-visualization
-│       │   ├── animation-movies.astro         → /services/animation-movies
-│       │   ├── automotive-mechanical.astro    → /services/automotive-mechanical
-│       │   ├── games-media.astro              → /services/games-media
-│       │   ├── virtual-production.astro       → /services/virtual-production
-│       │   └── vr-experiences.astro           → /services/vr-experiences
-│       ├── support/
-│       │   └── index.astro                    → /support
-│       ├── terms-of-service/
-│       │   └── index.astro                    → /terms-of-service
-│       ├── testimonials/
-│       │   └── index.astro                    → /testimonials
-│       └── thank-you/
-│           └── index.astro                    → /thank-you
+│       ├── about/index.astro                  → /about
+│       ├── blog/index.astro                   → /blog
+│       ├── careers/index.astro                → /careers
+│       ├── case-studies/index.astro           → /case-studies
+│       ├── contact/index.astro                → /contact
+│       ├── faq/index.astro                    → /faq
+│       ├── privacy-policy/index.astro         → /privacy-policy
+│       ├── projects/index.astro               → /projects
+│       ├── projects/[slug].astro              → /projects/:slug
+│       ├── services/index.astro               → /services
+│       ├── services/3d-visualization.astro    → /services/3d-visualization
+│       ├── services/animation-movies.astro    → /services/animation-movies
+│       ├── services/automotive-mechanical.astro
+│       ├── services/games-media.astro
+│       ├── services/virtual-production.astro
+│       ├── services/vr-experiences.astro
+│       ├── support/index.astro                → /support
+│       ├── terms-of-service/index.astro       → /terms-of-service
+│       ├── testimonials/index.astro           → /testimonials
+│       └── thank-you/index.astro              → /thank-you
 │
-├── public/
-│   ├── common/                          ← shared assets used by both landscape and portrait
-│   │   ├── icon.png / favicon
-│   │   ├── inferstellen-logo.png
-│   │   ├── *-icon.png (social icons)
-│   │   ├── *.png / *.jpg / *.svg (shared page media)
-│   │   ├── project-gallery/             ← project page images
-│   │   ├── project-videos/              ← project page videos
-│   │   ├── services-gallery/            ← service page images
-│   │   └── services-videos/             ← service page videos
-│   ├── landscape/                       ← landscape-only design assets (populated from designs)
-│   └── portrait/                        ← portrait-only design assets (populated from designs)
+├── public/                          ← all media flat at root (no subfolders by orientation)
+│   ├── inferstellen-logo.png
+│   ├── icon.png
+│   ├── *-icon.png                   ← social icons
+│   ├── *.png / *.jpg / *.svg        ← general media
+│   ├── inferstellen-banner/         ← letter PNGs for homepage hero
+│   ├── project-gallery/             ← project page images
+│   ├── project-videos/              ← project page videos
+│   ├── services-gallery/            ← service page images
+│   └── services-videos/             ← service page videos
 │
 ├── astro.config.mjs
 ├── tailwind.config.mjs
 ├── tsconfig.json
 ├── package.json
-└── SITE.md                              ← this file
+└── SITE.md                          ← this file
 ```
 
 ---
 
 ## Media Convention
 
-All media lives in `public/`. Reference files as absolute paths from root:
-- Shared/common assets → `/common/filename.ext`
-- Landscape-only assets → `/landscape/filename.ext`
-- Portrait-only assets → `/portrait/filename.ext`
-
-For new sub-pages, add matching subfolders:
-- `public/common/<page-name>/` — shared content media
-- `public/landscape/<page-name>/` — landscape-specific visuals
-- `public/portrait/<page-name>/` — portrait-specific visuals
+All media lives in `public/`. Reference files as absolute paths from root — no subfolders by orientation:
+- General assets → `/filename.ext`
+- Grouped assets (galleries, banners) → `/folder-name/filename.ext`
 
 Astro serves `public/` as-is with zero transformation — no CDN rewriting, no optimization pipeline.
 
@@ -230,6 +206,13 @@ npm run preview   # preview the dist/ build locally
 ---
 
 ## Changelog
+
+### 2026-05-17 — Flat folder structure
+- Removed all `landscape/`, `portrait/`, and `common/` subfolders from `src/components/`, `src/layouts/`, and `public/`
+- Components renamed: `LandscapeHeader`, `LandscapeFooter`, `PortraitHeader`, `PortraitFooter`, `CosmicBackground`, `LoadingScreen` — all flat in `src/components/`
+- Layouts renamed: `LandscapeLayout.astro` and `PortraitLayout.astro` — flat in `src/layouts/` alongside `BaseLayout.astro`
+- `public/common/*` moved to `public/`; `public/landscape/inferstellen-banner/` moved to `public/inferstellen-banner/`
+- All 21 pages updated to use new import paths; all asset references updated from `/common/...` → `/...` and `/landscape/inferstellen-banner/` → `/inferstellen-banner/`
 
 ### 2026-05-17 — Particle spread + click burst + no horizontal scroll
 - **Particles now spread across the full viewport width** — replaced single center-bottom emitter (point source) with 10 fixed emitters at x = 5, 15, 25 … 95%, y = 100%. Each fires 1 particle/5s → ~2 particles/s total, evenly distributed. Fixed the "smoke pillar from one point" look.

@@ -1,7 +1,7 @@
----
+﻿---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import LandscapeLayout from '@/layouts/landscape/Layout.astro';
-import PortraitLayout from '@/layouts/portrait/Layout.astro';
+import LandscapeLayout from '@/layouts/LandscapeLayout.astro';
+import PortraitLayout from '@/layouts/PortraitLayout.astro';
 ---
 
 <BaseLayout title="INFERSTELLEN — Rendering Odd Things into Beautiful Chaos">
@@ -13,37 +13,37 @@ import PortraitLayout from '@/layouts/portrait/Layout.astro';
         <div id="letter-stack" class="letter-stack">
 
           <!-- Letters 1–6 · left group -->
-          <img class="letter" data-group="left" data-order="0" src="/landscape/inferstellen-banner/inferstellen-1-i.png"  alt="I"  draggable="false" />
-          <img class="letter" data-group="left" data-order="1" src="/landscape/inferstellen-banner/inferstellen-2-n.png"  alt="N"  draggable="false" />
-          <img class="letter" data-group="left" data-order="2" src="/landscape/inferstellen-banner/inferstellen-3-f.png"  alt="F"  draggable="false" />
-          <img class="letter" data-group="left" data-order="3" src="/landscape/inferstellen-banner/inferstellen-4-e.png"  alt="E"  draggable="false" />
-          <img class="letter" data-group="left" data-order="4" src="/landscape/inferstellen-banner/inferstellen-5-r.png"  alt="R"  draggable="false" />
-          <img class="letter" data-group="left" data-order="5" src="/landscape/inferstellen-banner/inferstellen-6-s.png"  alt="S"  draggable="false" />
+          <img class="letter" data-group="left" data-order="0" src="/inferstellen-banner/inferstellen-1-i.png"  alt="I"  draggable="false" />
+          <img class="letter" data-group="left" data-order="1" src="/inferstellen-banner/inferstellen-2-n.png"  alt="N"  draggable="false" />
+          <img class="letter" data-group="left" data-order="2" src="/inferstellen-banner/inferstellen-3-f.png"  alt="F"  draggable="false" />
+          <img class="letter" data-group="left" data-order="3" src="/inferstellen-banner/inferstellen-4-e.png"  alt="E"  draggable="false" />
+          <img class="letter" data-group="left" data-order="4" src="/inferstellen-banner/inferstellen-5-r.png"  alt="R"  draggable="false" />
+          <img class="letter" data-group="left" data-order="5" src="/inferstellen-banner/inferstellen-6-s.png"  alt="S"  draggable="false" />
 
           <!-- Letters 7–8 · right group -->
-          <img class="letter" data-group="right" data-order="0" src="/landscape/inferstellen-banner/inferstellen-7-t.png"  alt="T"  draggable="false" />
-          <img class="letter" data-group="right" data-order="1" src="/landscape/inferstellen-banner/inferstellen-8-e.png"  alt="E"  draggable="false" />
+          <img class="letter" data-group="right" data-order="0" src="/inferstellen-banner/inferstellen-7-t.png"  alt="T"  draggable="false" />
+          <img class="letter" data-group="right" data-order="1" src="/inferstellen-banner/inferstellen-8-e.png"  alt="E"  draggable="false" />
 
           <!--
             Letter 9 (L) · ray-1 is a child so it rides with this letter
             during the animation — zero positional misalignment on fade-in.
           -->
           <div class="letter-wrap" data-group="right" data-order="2">
-            <img class="letter-img" src="/landscape/inferstellen-banner/inferstellen-9-l.png"  alt="L"  draggable="false" />
-            <img class="ray" src="/landscape/inferstellen-banner/inferstellen-ray-1.png" alt="" draggable="false" />
+            <img class="letter-img" src="/inferstellen-banner/inferstellen-9-l.png"  alt="L"  draggable="false" />
+            <img class="ray" src="/inferstellen-banner/inferstellen-ray-1.png" alt="" draggable="false" />
           </div>
 
           <!--
             Letter 10 (L) · ray-2 is a child so it rides with this letter.
           -->
           <div class="letter-wrap" data-group="right" data-order="3">
-            <img class="letter-img" src="/landscape/inferstellen-banner/inferstellen-10-l.png" alt="L"  draggable="false" />
-            <img class="ray" src="/landscape/inferstellen-banner/inferstellen-ray-2.png" alt="" draggable="false" />
+            <img class="letter-img" src="/inferstellen-banner/inferstellen-10-l.png" alt="L"  draggable="false" />
+            <img class="ray" src="/inferstellen-banner/inferstellen-ray-2.png" alt="" draggable="false" />
           </div>
 
           <!-- Letters 11–12 · right group -->
-          <img class="letter" data-group="right" data-order="4" src="/landscape/inferstellen-banner/inferstellen-11-e.png" alt="E"  draggable="false" />
-          <img class="letter" data-group="right" data-order="5" src="/landscape/inferstellen-banner/inferstellen-12-n.png" alt="N"  draggable="false" />
+          <img class="letter" data-group="right" data-order="4" src="/inferstellen-banner/inferstellen-11-e.png" alt="E"  draggable="false" />
+          <img class="letter" data-group="right" data-order="5" src="/inferstellen-banner/inferstellen-12-n.png" alt="N"  draggable="false" />
 
         </div>
       </section>

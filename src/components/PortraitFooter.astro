@@ -2,11 +2,11 @@
 const currentYear = new Date().getFullYear();
 
 const socialLinks = [
-  { href: '#', icon: '/common/facebook-icon.png', label: 'Facebook' },
-  { href: '#', icon: '/common/instagram-icon.png', label: 'Instagram' },
-  { href: '#', icon: '/common/linkedin-icon.png', label: 'LinkedIn' },
-  { href: '#', icon: '/common/x-icon.png', label: 'X' },
-  { href: '#', icon: '/common/youtube-icon.png', label: 'YouTube' },
+  { href: '#', icon: '/facebook-icon.png', label: 'Facebook' },
+  { href: '#', icon: '/instagram-icon.png', label: 'Instagram' },
+  { href: '#', icon: '/linkedin-icon.png', label: 'LinkedIn' },
+  { href: '#', icon: '/x-icon.png', label: 'X' },
+  { href: '#', icon: '/youtube-icon.png', label: 'YouTube' },
 ];
 
 const footerLinks = [
@@ -19,7 +19,7 @@ const footerLinks = [
 <footer class="w-full border-t border-white/10 bg-black">
   <div class="px-5 py-10 flex flex-col items-center gap-8">
     <a href="/">
-      <img src="/common/inferstellen-logo.png" alt="INFERSTELLEN" class="h-7 w-auto" />
+      <img src="/inferstellen-logo.png" alt="INFERSTELLEN" class="h-7 w-auto" />
     </a>
     <div class="flex items-center gap-5">
       {socialLinks.map(({ href, icon, label }) => (
