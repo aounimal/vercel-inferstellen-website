@@ -181,6 +181,44 @@ All routes live in `src/lib/routes.ts`. Pages are lazy-loaded via `React.lazy` i
 
 ## Changelog
 
+### 2026-05-17 — Real preloader + background page warmup
+- **`LoadingScreen` is now an honest preloader, not a fake progress bar.** It actually preloads every critical asset via `new Image()` and waits on `document.fonts.ready` before revealing the site. The progress percentage reflects real completion across both pools.
+- **New `src/lib/assetManifest.ts`** — single source of truth for what gets preloaded:
+  - `CRITICAL_IMAGES` (17 entries): logo, icon, 12 hero letters, 2 rays — everything the homepage paints on first frame
+  - `BACKGROUND_ROUTE_IMPORTS` (16 entries): dynamic imports of every non-home route chunk
+  - `BACKGROUND_IMAGES`: non-critical media for future gallery pages
+- **New `BackgroundPreloader` component**, mounted in `RootLayout`. After `inferstellen:loaded` fires, it defers ~1s (giving the hero animation uncontested bandwidth), then fire-and-forgets every entry in `BACKGROUND_ROUTE_IMPORTS` and `BACKGROUND_IMAGES`. The browser caches them silently. Subsequent route navigations are instant.
+- **Vite chunk dedup**: each route file is referenced both by `React.lazy()` in `App.tsx` and by the manifest's dynamic import; Vite/Rollup correctly emits a single chunk per route and the browser only fetches it once.
+- **Global `window.__inferstellenLoaded` flag** prevents the loader from re-mounting on HMR / fast remounts.
+- **HeroLetterStack simplified** — no longer counts its own 14 PNGs. Trusts the LoadingScreen guarantee that they're cached, just waits for `inferstellen:loaded` (or short-circuits via the global flag if it already fired). 8s safety timeout retained.
+- Safety: 20s hard timeout in LoadingScreen force-finishes if any asset hangs.
+
+### 2026-05-17 — Header is now just a floating logo
+- Removed the full-width header bar entirely. Header is now a tiny `fixed top-0 left-0` element containing only the logo as a home button.
+- Removed the scroll-aware backdrop blur (no bar = nothing to blur).
+- Logo offset from top and left edges = `clamp(1.25rem, 5vw, 5rem)` — the exact same value as `.section-pad`'s horizontal padding, so the top-left logo aligns vertically with the footer logo on the page's left rail.
+
+### 2026-05-17 — Hero stability + nav removal + particle fade
+- **Fixed hero glitch on cached reloads**: root cause was `HeroLetterStack` depending on `inferstellen:loaded` from `LoadingScreen`. Because pages are lazy-loaded, LoadingScreen mounted before the hero PNGs were in the DOM, found zero images to track, fired its `loaded` event immediately, and the hero animation started while its own images were still decoding — causing partial letters and misaligned positions.
+  - Hero is now **self-contained**: ignores the global loaded event entirely, counts its OWN 14 PNGs via `onLoad`/`onError`, and only animates once they're all settled.
+  - **Anti-FOUC**: every letter is rendered with its initial offset + opacity:0 baked into inline `style` props, so the pre-animation state is locked in at JSX render time. No flash of natural-position images is possible even if JS is slow.
+  - 4s safety timeout trips readiness if a browser fails to fire load events.
+- **Header nav removed**: ABOUT, SERVICES, PROJECTS, CASE STUDIES, CONTACT, and the "Let's talk" CTA are gone. Header now contains only the logo (as a home button). Nav placement to be reconsidered later.
+- **Particles dissolve before reaching the top**: opacity animation now runs from `max` → `min` (0) with `destroy: 'min'`, taking ~7 seconds. Combined with the upward speed of 0.3–1.2, particles fade and die around 1/3 from the top of the viewport — no more shapes hitting the ceiling.
+
+### 2026-05-17 — Lock down browser interactions
+- **No text selection** anywhere except inputs / textareas / contenteditable (`user-select: none` on `html, body`, re-enabled for form elements)
+- **No image dragging** anywhere (`-webkit-user-drag: none` on all `<img>`)
+- **No right-click menu, no native drag, no select-start** — new `InteractionGuard` component mounted in `RootLayout` adds global listeners for `contextmenu`, `dragstart`, and `selectstart` that `preventDefault()` unless the target is a form element
+- **Hero letter PNGs**: added `pointer-events: none` so the INFERSTELLEN letters can't be grabbed even if a browser bypasses the global guard — eliminates the click-drag freeze on the hero entirely
+- No tap-highlight on mobile (`-webkit-tap-highlight-color: transparent`)
+
+### 2026-05-17 — Kill all particle interaction
+- Clicks were spawning particles and freezing the cursor / glitching the INFERSTELLEN letters — caused by tsParticles' **default** `onClick: 'push'` behaviour that was still active even after removing the custom click-burst handler.
+- Explicitly disabled `onClick`, `onHover`, and `onDiv` in `interactivity.events`
+- Switched `detectsOn: 'window'` → `detectsOn: 'canvas'` — listeners attach to the canvas, which has `pointer-events: none`, so no mouse events ever reach the particle engine
+- Particles are now purely ambient. Zero interaction overhead per click/move.
+
 ### 2026-05-17 — Cursor fix + tweaks
 - **Fixed custom cursor stuck at top-left**: the previous version captured `dotRef.current` inside `useEffect` before the component had actually mounted its DOM (because it returned `null` until `setEnabled(true)` ran). Refs are now read lazily inside the RAF tick so they're always current.
 - **Cosmic background: removed click-burst.** Background is now purely ambient — no mouse interaction at all.

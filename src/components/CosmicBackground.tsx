@@ -37,7 +37,21 @@ const makeBgEmitter = (xPct: number) => ({
       animation: { enable: true, speed: 0.4, sync: false, startValue: 'random' as const },
     },
     color: { value: PALETTE },
-    opacity: { value: { min: 0.25, max: 0.55 } },
+    // Fade from max → 0 over its lifetime. When opacity hits the min (0)
+    // the particle is destroyed, so it dissolves before reaching the top
+    // of the screen. `speed: 0.08` (units per second) means the full
+    // fade takes ~7s — combined with the rise speed below, particles
+    // dissolve around 2/3 from the bottom of the viewport.
+    opacity: {
+      value: { min: 0, max: 0.55 },
+      animation: {
+        enable: true,
+        speed: 0.08,
+        sync: false,
+        startValue: 'max' as const,
+        destroy: 'min' as const,
+      },
+    },
     rotate: ROTATION,
     move: {
       enable: true,
@@ -73,8 +87,14 @@ export default function CosmicBackground() {
             color: { value: PALETTE },
             shape: { type: ['circle', 'square', 'triangle'] },
             opacity: {
-              value: { min: 0.15, max: 0.55 },
-              animation: { enable: true, speed: 0.4, sync: false, startValue: 'random' },
+              value: { min: 0, max: 0.55 },
+              animation: {
+                enable: true,
+                speed: 0.08,
+                sync: false,
+                startValue: 'max',
+                destroy: 'min',
+              },
             },
             size: {
               value: { min: 1, max: 10 },
@@ -92,9 +112,20 @@ export default function CosmicBackground() {
             },
           },
           emitters: X_POSITIONS.map(makeBgEmitter),
+          // No interaction whatsoever. Particles are purely ambient.
+          // - detectsOn: 'canvas' attaches listeners to our canvas, which
+          //   has pointer-events: none, so events never reach it.
+          // - All event modes explicitly disabled so we don't inherit the
+          //   library defaults (onClick defaults to 'push' which spawns
+          //   particles on every click and was causing the click-freeze).
           interactivity: {
-            detectsOn: 'window',
-            events: { onHover: { enable: false }, resize: { enable: true } },
+            detectsOn: 'canvas',
+            events: {
+              onClick:  { enable: false },
+              onHover:  { enable: false },
+              onDiv:    { enable: false },
+              resize:   { enable: true },
+            },
           },
         },
       });
