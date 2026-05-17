@@ -39,7 +39,7 @@ export default function Header() {
           <img
             src="/inferstellen-logo.png"
             alt=""
-            className="h-6 w-auto opacity-90 group-hover:opacity-100 transition-opacity"
+            className="h-8 w-auto opacity-90 group-hover:opacity-100 transition-opacity"
             draggable={false}
           />
         </Link>

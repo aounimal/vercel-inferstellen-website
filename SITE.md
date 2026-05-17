@@ -181,6 +181,12 @@ All routes live in `src/lib/routes.ts`. Pages are lazy-loaded via `React.lazy` i
 
 ## Changelog
 
+### 2026-05-17 — Cursor fix + tweaks
+- **Fixed custom cursor stuck at top-left**: the previous version captured `dotRef.current` inside `useEffect` before the component had actually mounted its DOM (because it returned `null` until `setEnabled(true)` ran). Refs are now read lazily inside the RAF tick so they're always current.
+- **Cosmic background: removed click-burst.** Background is now purely ambient — no mouse interaction at all.
+- **Header logo size: `h-6` → `h-8`** (24px → 32px, ~1.33×).
+- **Footer wordmark added.** Next to the logo, "INFERSTELLEN" rendered at 28px in `Inter Tight` bold, both elements wrapped in a single `<Link to="/">` so the whole wordmark is a home button.
+
 ### 2026-05-17 — Migrated from Astro to Vite + React + TypeScript
 - Deleted entire Astro stack (src/, all `.astro` files, configs, dependencies)
 - Scaffolded Vite + React 18 + TypeScript in place; `public/` kept 100% intact

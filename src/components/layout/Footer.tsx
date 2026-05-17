@@ -19,13 +19,23 @@ export default function Footer() {
     <footer className="relative z-10 border-t border-white/5 mt-32">
       <div className="section-pad grid grid-cols-1 md:grid-cols-12 gap-12">
         <div className="md:col-span-5">
-          <Link to="/" className="inline-flex items-center gap-3">
+          <Link
+            to="/"
+            aria-label="INFERSTELLEN home"
+            className="inline-flex items-center gap-3 group"
+          >
             <img
               src="/inferstellen-logo.png"
-              alt="INFERSTELLEN"
-              className="h-7 w-auto opacity-90"
+              alt=""
+              className="h-7 w-auto opacity-90 group-hover:opacity-100 transition-opacity"
               draggable={false}
             />
+            <span
+              className="font-display font-bold tracking-tight text-white/90 group-hover:text-white transition-colors leading-none"
+              style={{ fontSize: '20px' }}
+            >
+              INFERSTELLEN
+            </span>
           </Link>
           <p className="mt-6 max-w-sm text-sm leading-relaxed text-white/50">
             Rendering odd things into beautiful chaos — interactive 3D,

@@ -6,9 +6,7 @@
   · Particles rise continuously from the bottom edge across the full
     viewport width (10 emitters spread at x = 5, 15, 25 … 95%).
   · Three shape variants (circle, square, triangle) with random spin.
-  · No hover interaction.
-  · Click-and-hold spawns a particle burst at the cursor; spawn radius
-    eases outward from 8 → 90px while held.
+  · No mouse interaction — background is purely ambient.
 
   Lives once at the root layout — survives all route changes.
 */
@@ -60,72 +58,11 @@ export default function CosmicBackground() {
     if (initialized.current) return;
     initialized.current = true;
 
-    let container: any = null;
-    let clickEmitter: any = null;
-    let growTimer: ReturnType<typeof setInterval> | null = null;
-    let spawnRadius = 8;
-    const MAX_RADIUS = 90;
-    const GROW_STEP = 3.5;
-    const GROW_INTERVAL = 50;
-
-    const stopBurst = () => {
-      if (growTimer !== null) {
-        clearInterval(growTimer);
-        growTimer = null;
-      }
-      if (clickEmitter !== null) {
-        clickEmitter.externalClose?.();
-        clickEmitter = null;
-      }
-      spawnRadius = 8;
-    };
-
-    const onMouseDown = (e: MouseEvent) => {
-      if (!container) return;
-      stopBurst();
-
-      const xPct = (e.clientX / window.innerWidth) * 100;
-      const yPct = (e.clientY / window.innerHeight) * 100;
-
-      clickEmitter = container.addEmitter?.({
-        direction: 'none',
-        rate: { quantity: 2, delay: 0.08 },
-        position: { x: xPct, y: yPct },
-        size: { width: spawnRadius, height: spawnRadius, mode: 'precise' },
-        particles: {
-          shape: { type: ['circle', 'square', 'triangle'] },
-          color: { value: PALETTE },
-          opacity: { value: { min: 0.4, max: 0.8 } },
-          size: { value: { min: 2, max: 8 } },
-          rotate: ROTATION,
-          move: {
-            enable: true,
-            direction: 'none',
-            outModes: { default: 'destroy' },
-            speed: { min: 0.8, max: 2.2 },
-            random: true,
-            straight: false,
-          },
-          life: { duration: { value: 3, sync: false }, count: 1 },
-        },
-      }) ?? null;
-
-      growTimer = setInterval(() => {
-        if (!clickEmitter) return;
-        spawnRadius = Math.min(spawnRadius + GROW_STEP, MAX_RADIUS);
-        const opts = clickEmitter.options;
-        if (opts?.size) {
-          opts.size.width = spawnRadius;
-          opts.size.height = spawnRadius;
-        }
-      }, GROW_INTERVAL);
-    };
-
     (async () => {
       await loadSlim(tsParticles);
       await loadEmittersPlugin(tsParticles);
 
-      container = await tsParticles.load({
+      await tsParticles.load({
         id: 'cosmic-bg',
         options: {
           fpsLimit: 60,
@@ -161,20 +98,7 @@ export default function CosmicBackground() {
           },
         },
       });
-
-      window.addEventListener('mousedown', onMouseDown);
-      window.addEventListener('mouseup', stopBurst);
-      window.addEventListener('mouseleave', stopBurst);
     })();
-
-    return () => {
-      window.removeEventListener('mousedown', onMouseDown);
-      window.removeEventListener('mouseup', stopBurst);
-      window.removeEventListener('mouseleave', stopBurst);
-      stopBurst();
-      // Note: we keep the tsParticles container alive in dev (StrictMode double-mount)
-      // The `initialized.current` guard above prevents duplicate loads.
-    };
   }, []);
 
   return (
