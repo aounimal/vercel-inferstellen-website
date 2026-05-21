@@ -43,7 +43,7 @@ import { CRITICAL_IMAGES } from '@/lib/assetManifest';
 export const LOADED_EVENT = 'inferstellen:loaded';
 
 const FADE_DURATION_MS  = 800;
-const PULSE_DURATION_MS = 1500;  // one heartbeat cycle (slowed from 750)
+const PULSE_DURATION_MS = 1000;  // one heartbeat cycle (1.5× faster than 1500)
 const PULSE_MIN         = 0.2;   // dip floor (between 15–25 %)
 const SAFETY_TIMEOUT_MS = 20_000;
 

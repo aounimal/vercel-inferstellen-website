@@ -181,6 +181,13 @@ All routes live in `src/lib/routes.ts`. Pages are lazy-loaded via `React.lazy` i
 
 ## Changelog
 
+### 2026-05-22 — Animation pacing + cursor visibility on loader
+- **Heartbeat 1.5× faster**: `PULSE_DURATION_MS` 1500 → 1000 ms — keeps the breathing feel but no longer drifts into slow-motion.
+- **HeroLetterStack 1.25× faster**: all durations/offsets scaled by ×0.8 — 3.4 → 2.72 s convergence, 3.0 → 2.4 s opacity, 2.2 → 1.76 s ray fade, 1.8 → 1.44 s ray offset, 0.25 → 0.2 s ray stagger.
+- **CustomCursor now visible during LoadingScreen**: z-index bumped from 9998/9999 → 10000/10001 so the ring + dot sit above the loader's `z-[9999]` black overlay. `mix-blend-difference` renders the cursor white against the black overlay, so motion is now visible during preload instead of feeling like the OS froze.
+
+
+
 ### 2026-05-22 — Loading screen: crossfade into hero
 - **Removed pill progress bar** from `LoadingScreen`. Only the INFERSTELLEN logo is shown, perfectly centered on a black screen.
 - **Minimum 1 s hold**: even if all critical assets resolve faster, the logo holds for at least `MIN_DISPLAY_MS` (1000 ms) — gives the opening a deliberate beat instead of flashing past.

@@ -80,16 +80,18 @@ export default function HeroLetterStack() {
 
       const all = [...leftGroup, ...rightGroup];
 
+      // Durations / offsets all scaled by 1/1.25 (×0.8) from the original
+      // 3.4 / 3.0 / 2.2 / 1.8 / 0.25 baseline — 1.25× faster overall.
       gsap.timeline({ delay: 0.1 })
-        .to(all, { x: 0, duration: 3.4, ease: 'power2.out', force3D: true }, 0)
-        .to(all, { opacity: 1, duration: 3.0, ease: 'sine.inOut', force3D: true }, 0)
+        .to(all, { x: 0, duration: 2.72, ease: 'power2.out', force3D: true }, 0)
+        .to(all, { opacity: 1, duration: 2.4, ease: 'sine.inOut', force3D: true }, 0)
         .to(rays, {
           opacity: 1,
-          duration: 2.2,
+          duration: 1.76,
           ease: 'sine.out',
-          stagger: 0.25,
+          stagger: 0.2,
           force3D: true,
-        }, 1.8);
+        }, 1.44);
     },
     { scope: containerRef, dependencies: [ready] },
   );
