@@ -181,6 +181,15 @@ All routes live in `src/lib/routes.ts`. Pages are lazy-loaded via `React.lazy` i
 
 ## Changelog
 
+### 2026-05-22 — Loading screen: crossfade into hero
+- **Removed pill progress bar** from `LoadingScreen`. Only the INFERSTELLEN logo is shown, perfectly centered on a black screen.
+- **Minimum 1 s hold**: even if all critical assets resolve faster, the logo holds for at least `MIN_DISPLAY_MS` (1000 ms) — gives the opening a deliberate beat instead of flashing past.
+- **Crossfade to hero**: when assets are ready AND min-time has elapsed, `LOADED_EVENT` fires *first* so `HeroLetterStack` begins its fade-in immediately. In parallel, the loading layer (overlay + logo) fades to 0 over `FADE_DURATION_MS` (1000 ms). The hero letters bloom in behind the fading overlay → clean crossfade.
+- **`RootLayout` timeout bumped to 1200 ms** so the parent doesn't unmount the loader mid-fade.
+- Safety: 20 s hard timeout unchanged — forces ready flags and proceeds.
+
+
+
 ### 2026-05-17 — Real preloader + background page warmup
 - **`LoadingScreen` is now an honest preloader, not a fake progress bar.** It actually preloads every critical asset via `new Image()` and waits on `document.fonts.ready` before revealing the site. The progress percentage reflects real completion across both pools.
 - **New `src/lib/assetManifest.ts`** — single source of truth for what gets preloaded:
