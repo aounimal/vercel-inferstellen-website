@@ -128,7 +128,9 @@ export default function CustomCursor() {
         style={{
           width: 36,
           height: 36,
-          zIndex: 9998,
+          // Above the LoadingScreen overlay (z-9999) so the cursor remains
+          // visible during the loading phase.
+          zIndex: 10_000,
           opacity: visible ? 1 : 0,
           willChange: 'transform, opacity',
         }}
@@ -139,7 +141,7 @@ export default function CustomCursor() {
         style={{
           width: 6,
           height: 6,
-          zIndex: 9999,
+          zIndex: 10_001,
           opacity: visible ? 1 : 0,
           willChange: 'transform, opacity',
         }}

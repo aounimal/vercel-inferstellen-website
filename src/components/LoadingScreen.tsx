@@ -1,169 +1,278 @@
 /*
   LoadingScreen
   -------------
-  Real preloader, not a fake progress bar.
+  Preloader with a two-layer logo stack and a heartbeat-style exit.
 
-  On mount:
-    1. Pre-fetches every entry in CRITICAL_IMAGES via `new Image()` so the
-       browser cache is warm before any page component requests them.
-    2. Awaits `document.fonts.ready` so the chosen font families (Inter,
-       Inter Tight, JetBrains Mono) are decoded before reveal — prevents
-       any FOIT/FOUT flash on the hero or headings.
-    3. Updates the progress bar based on real completion across both
-       (images each weight 1 unit; fonts.ready weights 1 unit too).
-    4. When everything is settled, sets a global flag, dispatches
-       `inferstellen:loaded`, fades out, and unmounts.
+  Visual:
+    · Bottom layer — `inferstellen-loading-logo-i.png` — always at full opacity.
+    · Top layer    — `inferstellen-loading-logo-o.png` — pulses in opacity
+      between PULSE_MIN and 1 on a sine-like ease-in-out cycle
+      (~PULSE_DURATION_MS per beat), looping while loading.
 
-  Subsequent re-mounts (HMR, future route logic) short-circuit via the
-  `window.__inferstellenLoaded` flag — the loader never re-shows after
-  the first successful run.
+  Exit choreography (animation-driven, no setTimeout guessing):
+    1. A persistent `animationiteration` listener on the top layer counts
+       completed beats. Each fire = one full heartbeat cycle ended at the
+       opacity-1 boundary.
+    2. On every iteration, re-evaluate the exit gate. It opens when BOTH:
+         · all CRITICAL_IMAGES + document.fonts.ready have resolved
+         · at least one full heartbeat cycle has completed
+       There is no hard-coded minimum time — the heartbeat itself is the
+       floor. If assets land mid-beat, the current beat finishes naturally
+       (the next iteration boundary) before anything moves.
+    3. When the gate opens, strip the animation (we're at opacity 1, no
+       visual jump) and fade the whole logo stack (both layers) to 0 via
+       CSS transition.
+    4. Listen for `transitionend` on the stack. Only THEN dispatch
+       `inferstellen:loaded`, so HeroLetterStack starts its fade-in
+       strictly AFTER the logo is gone — no overlap.
+    5. Unmount.
 
-  Safety net: 20s hard timeout force-finishes the loader if any asset
-  fails to fire `load` or `error`.
+  Reduced motion (`prefers-reduced-motion: reduce`):
+    · No pulse, no fade, no beat gate. Wait only on assets, then dispatch
+      the event and cut to letters immediately.
+
+  HMR / re-mount safety:
+    · `window.__inferstellenLoaded` short-circuits all of the above on
+      any subsequent mount.
+
+  Safety net: 20 s hard timeout forces the ready flags and falls through.
 */
 import { useEffect, useRef, useState } from 'react';
 import { CRITICAL_IMAGES } from '@/lib/assetManifest';
 
 export const LOADED_EVENT = 'inferstellen:loaded';
-const FADE_DURATION_MS = 600;
-const HOLD_BEFORE_FADE_MS = 280;
-const SAFETY_TIMEOUT_MS = 20000;
+
+const FADE_DURATION_MS  = 800;
+const PULSE_DURATION_MS = 1000;  // one heartbeat cycle (1.5× faster than 1500)
+const PULSE_MIN         = 0.2;   // dip floor (between 15–25 %)
+const SAFETY_TIMEOUT_MS = 20_000;
 
 declare global {
   interface Window {
-    /** Set to true once the initial preload + fade completes. */
+    /** Set to true once the initial preload + exit completes. */
     __inferstellenLoaded?: boolean;
   }
 }
 
 const preloadImage = (src: string, onDone: () => void) => {
   const img = new Image();
-  const done = () => onDone();
-  img.onload = done;
-  img.onerror = done;
-  img.src = src;
+  img.onload  = onDone;
+  img.onerror = onDone;
+  img.src     = src;
 };
 
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' &&
+  !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
 export default function LoadingScreen() {
-  const [progress, setProgress] = useState(0);
   const [fadingOut, setFadingOut] = useState(false);
-  const [removed, setRemoved] = useState(false);
+  const [removed, setRemoved]     = useState(false);
+  const stackRef = useRef<HTMLDivElement>(null);
+  const pulseRef = useRef<HTMLImageElement>(null);
   const cancelledRef = useRef(false);
 
   useEffect(() => {
-    // If the app has already finished loading once, never re-show.
+    // Already loaded once — skip entirely.
     if (window.__inferstellenLoaded) {
       setRemoved(true);
       return;
     }
 
     cancelledRef.current = false;
-    let imagesDone = 0;
-    let fontsDone = false;
-    const totalUnits = CRITICAL_IMAGES.length + 1; // +1 for fonts.ready
+    const reduceMotion = prefersReducedMotion();
 
-    const recalc = () => {
+    // The exit gate — TWO boolean flags. Exit may begin if and only if
+    // BOTH are true. Whichever flips last is the one that actually opens
+    // the gate. Reduced motion has no beat to wait on, so beatCompleted
+    // starts true in that path.
+    let beatCompleted = reduceMotion;
+    let assetsLoaded  = false;
+    let exitTriggered = false;
+
+    /** Final step — dispatch event + unmount. Called only after the
+     *  logo stack has fully faded out (or immediately, for reduced motion). */
+    const completeExit = () => {
       if (cancelledRef.current) return;
-      const completed = imagesDone + (fontsDone ? 1 : 0);
-      setProgress(Math.min(99, (completed / totalUnits) * 100));
+      window.__inferstellenLoaded = true;
+      window.dispatchEvent(new CustomEvent(LOADED_EVENT));
+      setRemoved(true);
     };
 
-    let finished = false;
-    const finish = () => {
-      if (finished || cancelledRef.current) return;
-      finished = true;
-      setProgress(100);
+    /** Start the opacity transition on the stack, wait for transitionend. */
+    const fadeStackOut = () => {
+      if (cancelledRef.current) return;
+      const stack = stackRef.current;
+      if (!stack) {
+        completeExit();
+        return;
+      }
+      const onEnd = (e: TransitionEvent) => {
+        if (e.propertyName !== 'opacity' || e.target !== stack) return;
+        stack.removeEventListener('transitionend', onEnd);
+        completeExit();
+      };
+      stack.addEventListener('transitionend', onEnd);
+      // Belt-and-braces: if transitionend never fires (unfocused tab etc),
+      // force-complete a hair past the declared duration.
       window.setTimeout(() => {
-        if (cancelledRef.current) return;
-        setFadingOut(true);
-        window.__inferstellenLoaded = true;
-        window.dispatchEvent(new CustomEvent(LOADED_EVENT));
-        window.setTimeout(() => {
-          if (!cancelledRef.current) setRemoved(true);
-        }, FADE_DURATION_MS);
-      }, HOLD_BEFORE_FADE_MS);
+        stack.removeEventListener('transitionend', onEnd);
+        if (!cancelledRef.current && !removed) completeExit();
+      }, FADE_DURATION_MS + 200);
+      setFadingOut(true);
     };
 
-    // Track when both pools complete.
+    /** Animation iteration handler — declared up-front so beginExit can
+     *  detach it by reference. Each fire = ONE full beat completed at
+     *  the opacity-1 boundary. */
+    function onBeatEnd() {
+      beatCompleted = true;
+      maybeExit();
+    }
+
+    /** Strip the pulse animation (we're at the opacity-1 boundary, so no
+     *  visual jump) and begin the fade-out. Idempotent. */
+    const beginExit = () => {
+      if (exitTriggered || cancelledRef.current) return;
+      exitTriggered = true;
+      const pulse = pulseRef.current;
+      if (pulse) {
+        pulse.removeEventListener('animationiteration', onBeatEnd);
+        pulse.style.animation = 'none';
+      }
+      if (reduceMotion) completeExit();
+      else fadeStackOut();
+    };
+
+    /** The single gate. Called from BOTH flag setters. Begins exit only
+     *  when both flags are true — never sooner. */
+    const maybeExit = () => {
+      if (beatCompleted && assetsLoaded) beginExit();
+    };
+
+    // Attach the beat listener for normal motion. Reduced motion skips
+    // this entirely (no animation = no iteration events would ever fire).
+    if (!reduceMotion) {
+      const pulse = pulseRef.current;
+      if (pulse) pulse.addEventListener('animationiteration', onBeatEnd);
+    }
+
+    // ── Asset readiness (images + fonts) ──────────────────────────────────
+    // `assetsLoaded` flips true only when BOTH sub-pools resolve. The flip
+    // calls maybeExit() — the single source of truth for opening the gate.
+    let imagesDone = false;
+    let fontsDone  = false;
+    const noteAssetReady = () => {
+      if (assetsLoaded || cancelledRef.current) return;
+      if (!imagesDone || !fontsDone) return;
+      assetsLoaded = true;
+      maybeExit();
+    };
+
     let pendingImages = CRITICAL_IMAGES.length;
-    const checkAllDone = () => {
-      if (pendingImages === 0 && fontsDone) finish();
-    };
-
-    // Kick off image preloads.
     if (pendingImages === 0) {
-      // No images to preload — still wait on fonts.
+      imagesDone = true;
     } else {
       CRITICAL_IMAGES.forEach((src) => {
         preloadImage(src, () => {
           if (cancelledRef.current) return;
-          imagesDone++;
           pendingImages--;
-          recalc();
-          checkAllDone();
+          if (pendingImages === 0) {
+            imagesDone = true;
+            noteAssetReady();
+          }
         });
       });
     }
 
-    // Wait for fonts. document.fonts may not exist on very old browsers.
-    const fontsReady = document.fonts?.ready ?? Promise.resolve();
-    fontsReady.then(() => {
+    const fonts = document.fonts?.ready ?? Promise.resolve();
+    fonts.then(() => {
       if (cancelledRef.current) return;
       fontsDone = true;
-      recalc();
-      checkAllDone();
+      noteAssetReady();
     });
 
-    // Safety net.
+    // If both pools resolved synchronously above, kick the gate check.
+    noteAssetReady();
+
+    // ── Safety net ────────────────────────────────────────────────────────
     const safety = window.setTimeout(() => {
-      if (cancelledRef.current || finished) return;
+      if (cancelledRef.current || exitTriggered) return;
       // eslint-disable-next-line no-console
       console.warn('[LoadingScreen] Safety timeout reached — forcing finish.');
-      finish();
+      beatCompleted = true;
+      assetsLoaded  = true;
+      beginExit();
     }, SAFETY_TIMEOUT_MS);
 
     return () => {
       cancelledRef.current = true;
       window.clearTimeout(safety);
+      const pulse = pulseRef.current;
+      if (pulse) pulse.removeEventListener('animationiteration', onBeatEnd);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (removed) return null;
+
+  const reduceMotion = prefersReducedMotion();
 
   return (
     <div
       id="loading-screen"
       role="status"
       aria-label="Loading"
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black transition-opacity duration-500"
-      style={{ opacity: fadingOut ? 0 : 1, pointerEvents: fadingOut ? 'none' : 'auto' }}
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black"
     >
-      <div className="flex flex-col items-center gap-7" style={{ transform: 'translateY(-40px)' }}>
+      {/*
+        Keyframes scoped to this component. Boundaries sit at opacity 1 so
+        when we remove the animation on `animationiteration` the element
+        lands on full opacity — no jerky jump before the fade begins.
+      */}
+      <style>{`
+        @keyframes inferstellen-heartbeat {
+          0%, 100% { opacity: 1; }
+          50%      { opacity: ${PULSE_MIN}; }
+        }
+      `}</style>
+
+      <div
+        ref={stackRef}
+        className="relative inline-block select-none"
+        style={{
+          // Subtle bump-up (~1.18×) from 88 → 104 px.
+          height: 104,
+          opacity: fadingOut ? 0 : 1,
+          transition: reduceMotion
+            ? 'none'
+            : `opacity ${FADE_DURATION_MS}ms ease-out`,
+          pointerEvents: fadingOut ? 'none' : 'auto',
+        }}
+      >
+        {/* Bottom layer — static, always fully opaque. Defines container width. */}
         <img
-          src="/inferstellen-logo.png"
+          src="/inferstellen-loading-logo-i.png"
           alt="INFERSTELLEN"
-          className="h-11 w-auto opacity-90 select-none"
           draggable={false}
+          className="block h-full w-auto"
         />
-        <div
-          className="overflow-hidden rounded-full"
+        {/* Top layer — heartbeat pulse overlay. */}
+        <img
+          ref={pulseRef}
+          src="/inferstellen-loading-logo-o.png"
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className="absolute h-full w-auto"
           style={{
-            width: 260,
-            height: 6,
-            background: 'rgba(255, 255, 255, 0.12)',
-            boxShadow: 'inset 0 1px 1px rgba(0, 0, 0, 0.35)',
+            top: 0,
+            left: 0,
+            animation: reduceMotion
+              ? 'none'
+              : `inferstellen-heartbeat ${PULSE_DURATION_MS}ms ease-in-out infinite`,
           }}
-        >
-          <div
-            className="h-full rounded-full"
-            style={{
-              width: `${progress}%`,
-              background: 'linear-gradient(90deg, #e5e5e5 0%, #ffffff 100%)',
-              boxShadow: '0 0 10px rgba(255, 255, 255, 0.35)',
-              transition: 'width 0.35s cubic-bezier(0.4, 0, 0.2, 1)',
-            }}
-          />
-        </div>
+        />
       </div>
     </div>
   );

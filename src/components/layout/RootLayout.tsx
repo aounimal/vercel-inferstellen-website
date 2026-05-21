@@ -28,8 +28,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     const onLoaded = () => {
-      // Loader self-removes after fade — we just stop rendering it after that.
-      window.setTimeout(() => setShowLoader(false), 800);
+      // LOADED_EVENT fires at the START of the loader's fade-out (1 s).
+      // Wait past that so we don't unmount mid-fade.
+      window.setTimeout(() => setShowLoader(false), 1200);
     };
     window.addEventListener(LOADED_EVENT, onLoaded, { once: true });
     return () => window.removeEventListener(LOADED_EVENT, onLoaded);
