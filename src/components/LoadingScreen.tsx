@@ -39,6 +39,7 @@
 */
 import { useEffect, useRef, useState } from 'react';
 import { CRITICAL_IMAGES } from '@/lib/assetManifest';
+import { BRAND } from '@/lib/assets';
 
 export const LOADED_EVENT = 'inferstellen:loaded';
 
@@ -252,7 +253,7 @@ export default function LoadingScreen() {
       >
         {/* Bottom layer — static, always fully opaque. Defines container width. */}
         <img
-          src="/inferstellen-loading-logo-i.png"
+          src={BRAND.loadingLogoBase}
           alt="INFERSTELLEN"
           draggable={false}
           className="block h-full w-auto"
@@ -260,7 +261,7 @@ export default function LoadingScreen() {
         {/* Top layer — heartbeat pulse overlay. */}
         <img
           ref={pulseRef}
-          src="/inferstellen-loading-logo-o.png"
+          src={BRAND.loadingLogoPulse}
           alt=""
           aria-hidden="true"
           draggable={false}
