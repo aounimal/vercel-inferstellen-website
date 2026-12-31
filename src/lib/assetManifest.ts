@@ -18,6 +18,8 @@
     for other pages, etc. here as they're added.
 */
 
+import { BRAND, heroLetter, HERO_RAYS } from '@/lib/assets';
+
 const HERO_LETTERS = [
   '1-i', '2-n', '3-f', '4-e', '5-r', '6-s',
   '7-t', '8-e', '9-l', '10-l', '11-e', '12-n',
@@ -25,13 +27,12 @@ const HERO_LETTERS = [
 
 export const CRITICAL_IMAGES: string[] = [
   // Logo (header + footer + loader itself)
-  '/inferstellen-logo.png',
-  '/icon.png',
+  BRAND.logo,
+  BRAND.icon,
   // Homepage hero letters
-  ...HERO_LETTERS.map((slug) => `/inferstellen-banner/inferstellen-${slug}.png`),
+  ...HERO_LETTERS.map(heroLetter),
   // Rays attached to letters 9 and 10
-  '/inferstellen-banner/inferstellen-ray-1.png',
-  '/inferstellen-banner/inferstellen-ray-2.png',
+  ...HERO_RAYS,
 ];
 
 // Fire-and-forget dynamic imports. Each call triggers a chunk download
@@ -60,6 +61,6 @@ export const BACKGROUND_ROUTE_IMPORTS: Array<() => Promise<unknown>> = [
 // Populate as pages start using their gallery/banner assets.
 export const BACKGROUND_IMAGES: string[] = [
   // Example future entries:
-  // '/services-gallery/3d-visualization.png',
-  // '/project-gallery/arch-viz-1.png',
+  // asset('gallery/services/3d-visualization.png'),
+  // asset('gallery/projects/arch-viz-1.png'),
 ];
