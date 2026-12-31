@@ -1,6 +1,6 @@
 # INFERSTELLEN — Site Documentation
 
-> Last updated: 2026-05-17 (migrated to Vite + React + TypeScript)
+> Last updated: 2027-01-01 (static media reorganised into public/assets/)
 > Framework: Vite + React 18 + TypeScript + Tailwind CSS
 
 ---
@@ -72,6 +72,8 @@ This is the architectural advantage of a pure SPA for a media-heavy animated por
 │   │
 │   ├── lib/
 │   │   ├── routes.ts                ← centralized route + service definitions
+│   │   ├── assets.ts                ← centralized public/assets/ path constants
+│   │   ├── assetManifest.ts         ← preload lists (critical images, route chunks)
 │   │   └── gsap.ts                  ← global GSAP config (force3D, defaults)
 │   │
 │   ├── components/
@@ -107,28 +109,40 @@ This is the architectural advantage of a pure SPA for a media-heavy animated por
 │       ├── ThankYou.tsx             → /thank-you
 │       └── NotFound.tsx             → catch-all
 │
-└── public/                          ← static, served verbatim
-    ├── inferstellen-logo.png
-    ├── icon.png
-    ├── *-icon.png                   ← social icons
-    ├── *.png / *.jpg / *.svg        ← page media
-    ├── inferstellen-banner/         ← 12 letter PNGs + 2 ray PNGs
-    ├── project-gallery/
-    ├── project-videos/
-    ├── services-gallery/
-    └── services-videos/
+└── public/                          ← static, served verbatim (copied to dist/ as-is)
+    └── assets/                      ← ALL static media lives here
+        ├── brand/                   ← logo, favicon, loader logo layers
+        │   └── hero/                ← 12 letter PNGs + 2 ray PNGs (homepage hero)
+        ├── icons/                   ← social icons (facebook, instagram, linkedin, x, youtube)
+        ├── logos/
+        │   └── clients/             ← client / partner logos
+        ├── images/                  ← page media (banners, backgrounds, placeholders)
+        ├── gallery/
+        │   ├── projects/            ← project gallery images
+        │   └── services/            ← service gallery images
+        └── videos/
+            ├── projects/            ← project video files
+            └── services/            ← service video files
 ```
 
 ---
 
 ## Media Convention
 
-Anything under `public/` is served as-is at the root path. No transformations, no caching pipeline.
+All static media lives under `public/assets/` and is referenced through **one module**: `src/lib/assets.ts`. Never hard-code `/assets/...` strings in components.
 
-- `/inferstellen-logo.png` → `public/inferstellen-logo.png`
-- `/inferstellen-banner/inferstellen-1-i.png` → `public/inferstellen-banner/...`
+- `asset('brand/icon.png')` → `/assets/brand/icon.png` → `public/assets/brand/icon.png`
+- `BRAND.logo`, `BRAND.loadingLogoBase`, `BRAND.loadingLogoPulse`, `BRAND.icon` — brand files
+- `heroLetter('1-i')` / `HERO_RAYS` — hero letter and ray PNGs
+- `index.html` references the favicon directly as `/assets/brand/icon.png` (HTML can't import TS)
 
-Videos work identically — drop them in `public/` and reference by absolute path in a `<video>` tag. Vite never touches them.
+To add a file: drop it in the matching `public/assets/` subfolder, then add a constant to `src/lib/assets.ts` (or use `asset('<folder>/<file>')` inline). To move a file: move it, then update that one module.
+
+Anything under `public/` is served as-is. No transformations, no caching pipeline. Vite copies `public/assets/` into `dist/assets/` alongside the hashed JS/CSS bundles — the names never collide because bundles are hashed.
+
+Videos work identically — place the file in `public/assets/videos/…` and reference via `asset(...)` in a `<video>` tag. Vite never touches them.
+
+> Note: `public/assets/videos/projects/` and `…/services/` currently contain PNG placeholders, not video files.
 
 ---
 
@@ -180,6 +194,13 @@ All routes live in `src/lib/routes.ts`. Pages are lazy-loaded via `React.lazy` i
 ---
 
 ## Changelog
+
+### 2027-01-01 — Asset folder reorganisation
+- **All static media moved from the `public/` root into `public/assets/`**, grouped by type: `brand/` (logo, favicon, loader logos), `brand/hero/` (letter + ray PNGs, formerly `inferstellen-banner/`), `icons/` (social), `logos/clients/`, `images/`, `gallery/projects/` + `gallery/services/` (formerly `project-gallery/` + `services-gallery/`), `videos/projects/` + `videos/services/` (formerly `project-videos/` + `services-videos/`).
+- Moved with `git mv` so file history is preserved (114 files).
+- **New `src/lib/assets.ts`** — single source of truth for asset paths (`asset()`, `BRAND`, `heroLetter()`, `HERO_RAYS`).
+- **Updated all references**: `Header.tsx`, `Footer.tsx`, `LoadingScreen.tsx`, `HeroLetterStack.tsx`, `assetManifest.ts` now import from `assets.ts`; `index.html` favicon → `/assets/brand/icon.png`.
+- Verified: `tsc -b` clean, `vite build` succeeds, all 18 preloaded assets present in `dist/assets/`.
 
 ### 2026-05-22 — Animation pacing + cursor visibility on loader
 - **Heartbeat 1.5× faster**: `PULSE_DURATION_MS` 1500 → 1000 ms — keeps the breathing feel but no longer drifts into slow-motion.

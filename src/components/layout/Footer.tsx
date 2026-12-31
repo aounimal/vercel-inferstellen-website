@@ -6,6 +6,7 @@
 */
 import { Link } from 'react-router-dom';
 import { routes } from '@/lib/routes';
+import { BRAND } from '@/lib/assets';
 
 const primary   = routes.filter((r) => r.group === 'primary');
 const secondary = routes.filter((r) => r.group === 'secondary');
@@ -25,7 +26,7 @@ export default function Footer() {
             className="inline-flex items-center gap-3 group"
           >
             <img
-              src="/inferstellen-logo.png"
+              src={BRAND.logo}
               alt=""
               className="h-7 w-auto opacity-90 group-hover:opacity-100 transition-opacity"
               draggable={false}

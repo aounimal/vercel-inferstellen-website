@@ -9,6 +9,7 @@
   Fixed positioning means the logo stays visible as the user scrolls.
 */
 import { Link } from 'react-router-dom';
+import { BRAND } from '@/lib/assets';
 
 // Same value as `.section-pad`'s `padding-inline` in global.css, so the
 // top-left logo aligns with the footer logo on the left rail.
@@ -26,7 +27,7 @@ export default function Header() {
         className="inline-flex items-center group"
       >
         <img
-          src="/inferstellen-logo.png"
+          src={BRAND.logo}
           alt=""
           className="h-8 w-auto opacity-90 group-hover:opacity-100 transition-opacity"
           draggable={false}

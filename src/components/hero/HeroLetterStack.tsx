@@ -18,6 +18,7 @@ import { useRef, useState, useEffect } from 'react';
 import { useGSAP } from '@gsap/react';
 import { gsap } from '@/lib/gsap';
 import { LOADED_EVENT } from '@/components/LoadingScreen';
+import { heroLetter, HERO_RAYS } from '@/lib/assets';
 
 const LEFT_OFFSETS  = [-130, -100, -74, -52, -34, -18]; // I N F E R S
 const RIGHT_OFFSETS = [  18,   34,  52,  74, 100, 130]; // T E L L E N
@@ -111,7 +112,7 @@ export default function HeroLetterStack() {
             key={file}
             data-group="left"
             data-order={idx}
-            src={`/inferstellen-banner/inferstellen-${file}.png`}
+            src={heroLetter(file)}
             alt=""
             draggable={false}
             loading="eager"
@@ -126,7 +127,7 @@ export default function HeroLetterStack() {
             key={file}
             data-group="right"
             data-order={idx}
-            src={`/inferstellen-banner/inferstellen-${file}.png`}
+            src={heroLetter(file)}
             alt=""
             draggable={false}
             loading="eager"
@@ -143,7 +144,7 @@ export default function HeroLetterStack() {
           style={letterStyle(RIGHT_OFFSETS[2])}
         >
           <img
-            src="/inferstellen-banner/inferstellen-9-l.png"
+            src={heroLetter('9-l')}
             alt=""
             draggable={false}
             loading="eager"
@@ -151,7 +152,7 @@ export default function HeroLetterStack() {
             style={{ pointerEvents: 'none' }}
           />
           <img
-            src="/inferstellen-banner/inferstellen-ray-1.png"
+            src={HERO_RAYS[0]}
             alt=""
             draggable={false}
             loading="eager"
@@ -168,7 +169,7 @@ export default function HeroLetterStack() {
           style={letterStyle(RIGHT_OFFSETS[3])}
         >
           <img
-            src="/inferstellen-banner/inferstellen-10-l.png"
+            src={heroLetter('10-l')}
             alt=""
             draggable={false}
             loading="eager"
@@ -176,7 +177,7 @@ export default function HeroLetterStack() {
             style={{ pointerEvents: 'none' }}
           />
           <img
-            src="/inferstellen-banner/inferstellen-ray-2.png"
+            src={HERO_RAYS[1]}
             alt=""
             draggable={false}
             loading="eager"
@@ -191,7 +192,7 @@ export default function HeroLetterStack() {
             key={file}
             data-group="right"
             data-order={idx + 4}
-            src={`/inferstellen-banner/inferstellen-${file}.png`}
+            src={heroLetter(file)}
             alt=""
             draggable={false}
             loading="eager"
