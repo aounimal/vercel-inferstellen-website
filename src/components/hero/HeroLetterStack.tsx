@@ -17,7 +17,7 @@
 import { useRef, useState, useEffect } from 'react';
 import { useGSAP } from '@gsap/react';
 import { gsap } from '@/lib/gsap';
-import { LOADED_EVENT } from '@/components/LoadingScreen';
+import { LOADED_EVENT } from '@/lib/events';
 import { heroLetter, HERO_RAYS } from '@/lib/assets';
 
 const LEFT_OFFSETS  = [-130, -100, -74, -52, -34, -18]; // I N F E R S

@@ -40,8 +40,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { CRITICAL_IMAGES } from '@/lib/assetManifest';
 import { BRAND } from '@/lib/assets';
+import { LOADED_EVENT } from '@/lib/events';
 
-export const LOADED_EVENT = 'inferstellen:loaded';
 
 const FADE_DURATION_MS  = 800;
 const PULSE_DURATION_MS = 1000;  // one heartbeat cycle (1.5× faster than 1500)
