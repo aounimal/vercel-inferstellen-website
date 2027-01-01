@@ -15,7 +15,7 @@
       are swallowed so a 404 on one asset never breaks the page.
 */
 import { useEffect } from 'react';
-import { LOADED_EVENT } from '@/components/LoadingScreen';
+import { LOADED_EVENT } from '@/lib/events';
 import {
   BACKGROUND_ROUTE_IMPORTS,
   BACKGROUND_IMAGES,

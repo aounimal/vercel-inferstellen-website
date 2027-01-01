@@ -1,8 +1,9 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import RootLayout from '@/components/layout/RootLayout';
 import PageTransition from '@/components/PageTransition';
+import { titleFor } from '@/lib/routes';
 
 // Lazy-loaded pages keep the initial bundle lean.
 const Home            = lazy(() => import('@/pages/Home'));
@@ -23,7 +24,7 @@ const TermsOfService  = lazy(() => import('@/pages/TermsOfService'));
 const ThankYou        = lazy(() => import('@/pages/ThankYou'));
 const NotFound        = lazy(() => import('@/pages/NotFound'));
 
-const wrap = (node: React.ReactNode) => (
+const wrap = (node: ReactNode) => (
   <PageTransition>
     <Suspense fallback={null}>{node}</Suspense>
   </PageTransition>
@@ -31,6 +32,10 @@ const wrap = (node: React.ReactNode) => (
 
 export default function App() {
   const location = useLocation();
+
+  useEffect(() => {
+    document.title = titleFor(location.pathname);
+  }, [location.pathname]);
 
   return (
     <RootLayout>
