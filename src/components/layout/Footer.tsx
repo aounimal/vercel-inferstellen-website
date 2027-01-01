@@ -51,7 +51,7 @@ export default function Footer() {
 
       <div className="px-6 md:px-10 pb-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-white/30">
         <span>&copy; {year} INFERSTELLEN. All rights reserved.</span>
-        <span className="font-mono">v0.2 · Vite · React · TS</span>
+        <span className="font-mono">v0.3 · Vite · React · TS</span>
       </div>
     </footer>
   );

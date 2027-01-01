@@ -13,7 +13,8 @@
 */
 import { useState, useEffect } from 'react';
 import CosmicBackground from '@/components/CosmicBackground';
-import LoadingScreen, { LOADED_EVENT } from '@/components/LoadingScreen';
+import LoadingScreen from '@/components/LoadingScreen';
+import { LOADED_EVENT } from '@/lib/events';
 import CustomCursor from '@/components/CustomCursor';
 import SmoothScroll from '@/components/SmoothScroll';
 import InteractionGuard from '@/components/InteractionGuard';

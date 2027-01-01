@@ -1,7 +1,7 @@
 # INFERSTELLEN — Site Documentation
 
-> Last updated: 2027-01-01 (static media reorganised into public/assets/)
-> Framework: Vite + React 18 + TypeScript + Tailwind CSS
+> Last updated: 2027-01-01 (prerendering, self-hosted fonts, stack upgrade, asset reorganisation)
+> Framework: Vite 8 + React 19 + TypeScript 7 + Tailwind CSS 3 — prerendered static site
 
 ---
 
@@ -9,30 +9,32 @@
 
 | Layer | Tool | Why |
 |---|---|---|
-| Build | **Vite 6** | Instant HMR, simple builds, ESM-native |
-| UI | **React 18 + TypeScript** | Component model, type safety |
-| Routing | **React Router 7** | Client-side SPA routing, persistent layout |
+| Build | **Vite 8** | Instant HMR, ESM-native, SSR build for prerendering |
+| UI | **React 19 + TypeScript 7** | Component model, type safety |
+| Routing | **React Router 7** | Client-side routing, persistent layout, `StaticRouter` at build time |
+| Prerendering | `src/entry-server.tsx` + `scripts/prerender.mjs` | Real HTML per route, no-JS content, sitemap |
 | Styling | **Tailwind CSS 3** | Utility-first, custom theme tokens |
+| Fonts | **`@fontsource-variable`** (Inter, Inter Tight, JetBrains Mono) | Bundled with the site, no third-party requests |
 | Smooth scroll | **Lenis** | Cinematic scroll, RAF-driven |
 | Animation timelines | **GSAP 3 + `@gsap/react`** | Timeline-based animation, auto-cleanup |
 | Particles | **tsParticles 4** + slim + emitters plugin | Cosmic background field |
-| Page transitions | **Framer Motion 12** | `AnimatePresence` mode="wait" |
-| 3D (when needed) | Three.js + React Three Fiber | (install on demand) |
+| Page transitions | **Framer Motion 15** | `AnimatePresence` mode="wait" |
 
 ### Install once
 
 ```bash
-npm install --ignore-scripts
+npm install
 ```
 
-`--ignore-scripts` is required because tsParticles' postinstall donation banner is broken and crashes installation.
+`.npmrc` sets `ignore-scripts=true`. This is required: `@tsparticles/engine` has an install script that imports an undeclared `fs-extra`, so a normal install crashes. `vercel.json` passes the same flag.
 
 ### Dev commands
 
 ```bash
-npm run dev       # vite dev server (localhost:5173)
-npm run build     # tsc -b && vite build → dist/
-npm run preview   # preview the dist/ build locally
+npm run dev        # vite dev server (localhost:5173)
+npm run typecheck  # tsc -b
+npm run build      # typecheck → client build → SSR build → prerender → dist/
+npm run preview    # vite preview (falls back to index.html; see README for a no-fallback check)
 ```
 
 ---
@@ -55,23 +57,31 @@ This is the architectural advantage of a pure SPA for a media-heavy animated por
 
 ```
 /
-├── index.html                       ← Vite entry, font preloads, meta
-├── vite.config.ts                   ← Vite config + @/* alias
+├── index.html                       ← Vite entry, favicon, meta (title/description set per page at build)
+├── vite.config.ts                   ← Vite config (+ SSR build flag), @/* alias
+├── vercel.json                      ← install/build commands for Vercel (no rewrites: pages are prerendered)
+├── .npmrc                           ← ignore-scripts=true (see Install once)
 ├── tsconfig.json / .app.json / .node.json
 ├── tailwind.config.js
 ├── postcss.config.js
 ├── package.json
+├── README.md                        ← deploy contract + common changes
+│
+├── scripts/
+│   └── prerender.mjs                ← writes dist/<route>/index.html, 404.html, sitemap.xml
 │
 ├── src/
-│   ├── main.tsx                     ← entry: <BrowserRouter><App/></BrowserRouter>
-│   ├── App.tsx                      ← <RootLayout> + lazy-loaded <Routes>
+│   ├── main.tsx                     ← browser entry: <BrowserRouter><App/></BrowserRouter>
+│   ├── entry-server.tsx             ← build-time entry: renders each route to HTML (StaticRouter)
+│   ├── App.tsx                      ← <RootLayout> + lazy-loaded <Routes> + document.title per route
 │   ├── vite-env.d.ts
 │   │
 │   ├── styles/
 │   │   └── global.css               ← Tailwind directives + resets + Lenis CSS
 │   │
 │   ├── lib/
-│   │   ├── routes.ts                ← centralized route + service definitions
+│   │   ├── routes.ts                ← every route: path, nav group, title, description; services
+│   │   ├── events.ts                ← shared window event names (inferstellen:loaded)
 │   │   ├── assets.ts                ← centralized public/assets/ path constants
 │   │   ├── assetManifest.ts         ← preload lists (critical images, route chunks)
 │   │   └── gsap.ts                  ← global GSAP config (force3D, defaults)
@@ -110,6 +120,7 @@ This is the architectural advantage of a pure SPA for a media-heavy animated por
 │       └── NotFound.tsx             → catch-all
 │
 └── public/                          ← static, served verbatim (copied to dist/ as-is)
+    ├── robots.txt                   ← allows all, points to sitemap
     └── assets/                      ← ALL static media lives here
         ├── brand/                   ← logo, favicon, loader logo layers
         │   └── hero/                ← 12 letter PNGs + 2 ray PNGs (homepage hero)
@@ -138,7 +149,7 @@ All static media lives under `public/assets/` and is referenced through **one mo
 
 To add a file: drop it in the matching `public/assets/` subfolder, then add a constant to `src/lib/assets.ts` (or use `asset('<folder>/<file>')` inline). To move a file: move it, then update that one module.
 
-Anything under `public/` is served as-is. No transformations, no caching pipeline. Vite copies `public/assets/` into `dist/assets/` alongside the hashed JS/CSS bundles — the names never collide because bundles are hashed.
+Anything under `public/` is served as-is. No transformations, no caching pipeline. Vite copies `public/` into `dist/`. JS/CSS bundles and bundled fonts go to `dist/static/` (`build.assetsDir`), so `dist/assets/` holds only public media.
 
 Videos work identically — place the file in `public/assets/videos/…` and reference via `asset(...)` in a `<video>` tag. Vite never touches them.
 
@@ -186,7 +197,9 @@ All routes live in `src/lib/routes.ts`. Pages are lazy-loaded via `React.lazy` i
 
 ## Performance Notes
 
-- Initial bundle: ~535kB raw / ~173kB gzipped (includes tsParticles + framer-motion + GSAP + React Router)
+- Initial bundle: ~621kB raw / ~203kB gzipped (includes tsParticles + framer-motion + GSAP + React Router + React 19)
+- Fonts: self-hosted woff2 subsets, loaded from `/static/`. No Google Fonts requests.
+- Every route is prerendered to its own HTML file, so first paint and crawlers do not wait for JavaScript
 - Each route is its own chunk, lazy-loaded on navigation
 - All animation tweens use `force3D: true` (GPU compositor layers)
 - All transformed elements use `will-change: transform, opacity` + `backface-visibility: hidden` to pre-allocate layers and prevent jitter
@@ -194,6 +207,20 @@ All routes live in `src/lib/routes.ts`. Pages are lazy-loaded via `React.lazy` i
 ---
 
 ## Changelog
+
+### 2027-01-01 — Prerendering, self-hosted fonts, stack upgrade
+Ported the improvements from the sister project (unterstellen.org) and went further where it made sense.
+- **Prerendering:** `src/entry-server.tsx` renders every route to static HTML; `scripts/prerender.mjs` writes `dist/<route>/index.html` (20 pages), `dist/404.html` (`noindex`) and `dist/sitemap.xml`. Each page has its own title, description, canonical URL and Open Graph tags. The no-JS content is the real page. The build fails if a route renders the 404 page.
+- **Why:** reloads and direct links used to 404 on any host without a rewrite rule, and every page shared one title. The `vercel.json` SPA rewrite is removed, since it would serve the homepage with `200` for unknown URLs.
+- **Route table:** `src/lib/routes.ts` now carries `title` and `description` per route; services generate their own detail routes. `App.tsx` sets `document.title` on navigation.
+- **Fonts:** Google Fonts links removed. Inter, Inter Tight and JetBrains Mono are bundled via `@fontsource-variable/*`. Tailwind font names updated to the `… Variable` families.
+- **Stack:** React 18 → 19, Vite 6 → 8, Framer Motion 12 → 15, TypeScript 5 → 7, `@tsparticles` 4.0 → 4.6, Lenis, GSAP and React Router bumped to current. `npm audit` went from 11 vulnerabilities to 0. Removed the unused `three` dependency (not added).
+- **Install:** `.npmrc` with `ignore-scripts=true`. Fixes the Vercel `fs-extra` install failure permanently, not only in `vercel.json`.
+- **Build output:** JS/CSS/fonts go to `dist/static/`; `dist/assets/` holds only public media. `tsconfig.app.json` updated for TypeScript 7 (`baseUrl` removed).
+- **Shared event module:** `LOADED_EVENT` moved to `src/lib/events.ts` so the server bundle does not pull in the preloader. Removes the `INEFFECTIVE_DYNAMIC_IMPORT` build warnings.
+- **Docs:** new `README.md` with the deploy contract and common changes.
+- **Verified:** `npm run build` passes (typecheck, client, SSR, prerender). Served `dist/` without SPA fallback: `/about` and `/services/games-media` return their own pages, unknown paths return 404. Home page hero animates, the loader completes, and no console errors or third-party requests.
+- **Copy to review:** page descriptions in `routes.ts` are placeholder copy drafted from the existing page intros.
 
 ### 2027-01-01 — Asset folder reorganisation
 - **All static media moved from the `public/` root into `public/assets/`**, grouped by type: `brand/` (logo, favicon, loader logos), `brand/hero/` (letter + ray PNGs, formerly `inferstellen-banner/`), `icons/` (social), `logos/clients/`, `images/`, `gallery/projects/` + `gallery/services/` (formerly `project-gallery/` + `services-gallery/`), `videos/projects/` + `videos/services/` (formerly `project-videos/` + `services-videos/`).
